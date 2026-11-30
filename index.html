@@ -34,7 +34,6 @@
       overflow-x: hidden;
     }
 
-    /* Пиксельная обводка и живая пружинистая кнопка */
     .px-btn {
       position: relative;
       border: 2px solid #05070c;
@@ -61,9 +60,7 @@
     }
     .px-btn:active {
       transform: translateY(3px);
-      box-shadow:
-        inset 0 2px 0 rgba(0, 0, 0, 0.45),
-        0 1px 0 #05070c;
+      box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45), 0 1px 0 #05070c;
     }
     .px-btn.primary {
       background: var(--accent);
@@ -112,7 +109,6 @@
       border-radius: 3px;
     }
 
-    /* Плавная тряска и золотой эффект сзади при дропе >= 3x */
     @keyframes softShake {
       0%, 100% { transform: translate3d(0, 0, 0); }
       20% { transform: translate3d(-4px, 2px, 0); }
@@ -131,18 +127,17 @@
       background: radial-gradient(circle at 50% 42%, rgba(245, 158, 11, 0.36), rgba(245, 158, 11, 0.08) 45%, transparent 72%);
       transition: opacity 0.6s ease;
     }
-    #rare-bg-burst.acti
-    ve { opacity: 1; }
+    #rare-bg-burst.active { opacity: 1; }
 
     .app-layer {
       position: relative;
       z-index: 2;
       max-width: 980px;
       margin: 0 auto;
-      padding-bottom: 36px;
+      pad
+      ding-bottom: 36px;
     }
 
-    /* Верхняя панель */
     .topbar {
       display: flex;
       align-items: center;
@@ -190,7 +185,6 @@
       padding: 0;
     }
 
-    /* Боковое меню (3 полоски) */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -233,7 +227,6 @@
       flex-shrink: 0;
     }
 
-    /* Топ дроп 24ч — компактный и не разъезжается */
     .top-drop-banner {
       margin: 12px;
       padding: 10px 12px;
@@ -243,16 +236,8 @@
       gap: 10px;
       border-color: rgba(245, 158, 11, 0.5);
     }
-    .top-drop-left {
-      min-width: 0;
-      flex: 1;
-    }
-    .top-drop-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .top-drop-left { min-width: 0; flex: 1; }
+    .top-drop-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .live-strip {
       display: flex;
@@ -280,7 +265,6 @@
       letter-spacing: 0.6px;
     }
 
-    /* Адаптивные сетки: телефон -> планшет -> ПК */
     .cases-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -300,8 +284,7 @@
     }
     @media (min-width: 900px) {
       .cases-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
-      .contents-grid { grid-template-co
-                      lumns: repeat(6, 1fr); gap: 10px; }
+      .contents-grid { grid-template-columns: repeat(6, 1fr); gap: 10px; }
     }
 
     .case-card { padding: 12px; text-align: center; cursor: pointer; }
@@ -440,7 +423,8 @@
     </header>
 
     <div class="drawer-backdrop" id="drawer-backdrop"></div>
-    <aside class="drawer" id="drawer">
+    <aside class="drawer"
+      id="drawer">
       <div class="px-card profile-mini" id="drawer-profile-btn">
         <img id="drawer-avatar" src="./Pictures/Coin.png" alt="Avatar" />
         <div style="min-width:0;">
@@ -505,8 +489,7 @@
 
     <section id="view-upgrader" class="hidden">
       <div style="padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-weight:700; font-size:15
-          px;">Апгрейдер</span>
+        <span style="font-weight:700; font-size:15px;">Апгрейдер</span>
         <button type="button" class="px-btn" data-nav="cases" style="padding:6px 10px; font-size:12px;">Кейсы</button>
       </div>
 
@@ -571,8 +554,7 @@
       </div>
 
       <div id="inventory-items-list" class="contents-grid" style="padding:0 0 12px;"></div>
-      <div id="inventory-
-        withdrawals-list" class="hidden" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
+      <div id="inventory-withdrawals-list" class="hidden" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
 
       <div class="px-card" style="padding:12px; margin-top:8px;">
         <div style="font-size:12px; font-weight:700;">Промокод</div>
@@ -640,7 +622,7 @@
       </div>
       <div id="picker-list" class="contents-grid" style="padding:0;"></div>
     </div>
-    </div>
+  </div>
 
   <script>
     const SUPABASE_URL = "https://nefsbdgxmyuikwfjaink.supabase.co";
@@ -649,7 +631,8 @@
     const BOT_TOKEN_FOR_STARS = "9258940968:AAHw_lumb1JgQiteBN229skzNrN21ffjEOY";
     const ADMIN_ID = 2092773964;
 
-    const tgApp = window.Telegram?.WebApp;
+    const tg
+    App = window.Telegram?.WebApp;
     try {
       if (tgApp) {
         tgApp.ready();
@@ -657,7 +640,12 @@
       }
     } catch (_) {}
 
-    const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    let db = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (_) {}
 
     const FILE_MAP = {
       "Alienbeam": "Alienbeam.webp", "Amerilaser": "Amerilaser.webp", "Australis": "Australis.webp",
@@ -696,8 +684,7 @@
       "Show Dagger": "SnowDagger.webp", "Showstorm": "Snowstorm.webp", "Slasher": "Slasher.webp",
       "Snowcannon": "Snowcannon.webp", "Snowflake": "Snowflake.webp", "Soul": "SoulGun.webp",
       "Spectre": "Spectre.webp", "Spider": "Spider.webp", "Spirit": "Spirit.webp",
-      "Sugar": "Sugar.webp", "Sunrise": "Sunrise.webp", "
-        Sunset": "Sunset.webp",
+      "Sugar": "Sugar.webp", "Sunrise": "Sunrise.webp", "Sunset": "Sunset.webp",
       "Sweet": "Sweet.webp", "Swirly Blade": "SwirlyBlade.webp", "Swirly Gun": "SwirlyGun.webp",
       "Tides": "Tides.webp", "Traveler's Gun": "TravelersGun.webp", "Treat": "Treat.webp",
       "Turkey": "Turkey.webp", "Vampire's Edge": "VampireEdge.webp", "Vampire's Gun": "VampiresGun.webp",
@@ -752,8 +739,7 @@
           { name: "Coin (2 шт)", price: 2, image: "./Pictures/Coin.png", type: "coin" },
           { name: "Coin (10 шт)", price: 10, image: "./Pictures/Coin.png", type: "coin" },
           { name: "Coin (4 шт)", price: 4, image: "./Pictures/Coin.png", type: "coin" },
-          { name: "Coin (6 шт)", price: 6, image: "./Pi
-            ctures/Coin.png", type: "coin" }
+          { name: "Coin (6 шт)", price: 6, image: "./Pictures/Coin.png", type: "coin" }
         ]
       },
       {
@@ -824,8 +810,7 @@
     const state = {
       user: {
         telegram_id: tgApp?.initDataUnsafe?.user?.id || ADMIN_ID,
-        username: tgApp?.initDataUnsafe?.user?.username || "o
-          wner",
+        username: tgApp?.initDataUnsafe?.user?.username || "owner",
         first_name: tgApp?.initDataUnsafe?.user?.first_name || "",
         last_name: tgApp?.initDataUnsafe?.user?.last_name || "",
         avatar_url: tgApp?.initDataUnsafe?.user?.photo_url || "./Pictures/Coin.png",
@@ -932,8 +917,7 @@
       });
     }
 
-    function renderInve
-      ntory() {
+    function renderInventory() {
       const list = document.getElementById("inventory-items-list");
       list.innerHTML = "";
       state.inventory.forEach((item) => {
@@ -996,35 +980,37 @@
 
     async function trackWager(amount) {
       if (!db) return;
-      const invSum = state.inventory.reduce((s, x) => s + Number(x.item_value || 0), 0);
-      const totalCapital = Number(state.user.balance || 0) + invSum;
-      if (!state.user.wager_window_start) {
-        if (totalCapital < 20) return;
-        state.user.wager_window_start = new Date().toISOString();
-        state.user.daily_wagered = 0;
-      } else {
-        const elapsed = Date.now() - new Date(state.user.wager_window_start).getTime();
-        if (elapsed >= 24 * 60 * 60 * 1000) {
-          if (totalCapital >= 20) {
-            state.user.wager_window_start = new Date().toISOString();
-            state.user.daily_wagered = Number(amount || 0);
-          } else {
-            state.user.wager_window_start = null;
-            state.user.daily_wagered = 0;
-          }
+      try {
+        const invSum = state.inventory.reduce((s, x) => s + Number(x.item_value || 0), 0);
+        const totalCapital = Number(state.user.balance || 0) + invSum;
+        if (!state.user.wager_window_start) {
+          if (totalCapital < 20) return;
+          state.user.wager_window_start = new Date().toISOString();
+          state.user.daily_wagered = 0;
         } else {
-          state.user.daily_wagered = Number(state.user.daily_wagered  0) + Number(amount  0);
+          const elapsed = Date.now() - new Date(state.user.wager_window_start).getTime();
+          if (elapsed >= 24 * 60 * 60 * 1000) {
+            if (totalCapital >= 20) {
+              state.user.wager_window_start = new Date().toISOString();
+              state.user.daily_wagered = Number(amount || 0);
+            } else {
+              state.user.wager_window_start = null;
+              state.user.daily_wagered = 0;
+            }
+          } else {
+            state.user.daily_wagered = Number(state.user.daily_wagered  0) + Number(amount  0);
+          }
         }
-      }
-      await db.from("users").update({
-        wager_window_start: state.user.wager_windo
-        w_start,
-        daily_wagered: state.user.daily_wagered
-      }).eq("telegram_id", state.user.telegram_id);
-      updateWagerStatus();
+        await db.from("users").update({
+          wager_window_start: state.user.wager_window_start,
+          daily_wagered: state.user.daily_wagered
+        }).eq("telegram_id", state.user.telegram_id);
+        updateWagerStatus();
+      } catch (_) {}
     }
 
-    async function spinCase() {
+    async
+    function spinCase() {
       if (state.isSpinning) return;
       const c = state.selectedCase;
       const totalCost = c.free24h ? 0 : c.price * state.mult;
@@ -1050,11 +1036,11 @@
       if (!c.free24h) {
         state.user.balance -= totalCost;
         updateBalanceUI();
-        if (db) await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", state.user.telegram_id);
+        if (db) await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", state.user.telegram_id).catch(() => {});
         await trackWager(totalCost);
       } else {
         state.user.last_seer_claim = new Date().toISOString();
-        if (db) await db.from("users").update({ last_seer_claim: state.user.last_seer_claim }).eq("telegram_id", state.user.telegram_id);
+        if (db) await db.from("users").update({ last_seer_claim: state.user.last_seer_claim }).eq("telegram_id", state.user.telegram_id).catch(() => {});
       }
 
       const durationMs = state.turboCase ? 4000 : 7000;
@@ -1098,7 +1084,7 @@
               status: "in_inventory"
             };
             state.inventory.unshift(newItem);
-            if (db) await db.from("inventory").insert(newItem);
+            if (db) await db.from("inventory").insert(newItem).catch(() => {});
           }
           if (db) {
             await db.from("drops_history").insert({
@@ -1108,16 +1094,16 @@
               item_value: w.price,
               item_image: w.image,
               source: "case"
-            });
+            }).catch(() => {});
           }
         }
         if (hasRare3x) triggerRareDropEffects();
         updateBalanceUI();
         renderInventory();
         updateWagerStatus();
-        if (db) await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", state.user.telegram_id);
+        if (db) await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", state.user.telegram_id).catch(() => {});
         state.isSpinning = false;
-        }, durationMs + 120);
+      }, durationMs + 120);
     }
 
     async function sellInventoryItem(item) {
@@ -1127,8 +1113,8 @@
       renderInventory();
       updateWagerStatus();
       if (db) {
-        await db.from("inventory").update({ status: "sold" }).eq("id", item.id);
-        await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", state.user.telegram_id);
+        await db.from("inventory").update({ status: "sold" }).eq("id", item.id).catch(() => {});
+        await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", state.user.telegram_id).catch(() => {});
       }
     }
 
@@ -1208,8 +1194,7 @@
 
     function updateUpgradeUI() {
       document.getElementById("selected-inv-list").innerHTML = state.upgradeSelectedInv.length
-        ? state.upgradeSelectedInv.map((x) => `
-        ${x.item_name} (${x.item_value})).join("<br>")
+        ? state.upgradeSelectedInv.map((x) => ${x.item_name} (${x.item_value})).join("<br>")
         : "Не выбрано";
 
       document.getElementById("selected-target-box").innerHTML = state.upgradeTarget
@@ -1230,7 +1215,6 @@
       }
     }
 
-    // Привязка всех кнопок сразу
     document.getElementById("open-drawer-btn").addEventListener("click", (e) => {
       e.stopPropagation();
       setDrawer(true);
@@ -1238,7 +1222,7 @@
     document.getElementById("drawer-backdrop").addEventListener("click", () => setDrawer(false));
     document.getElementById("drawer-profile-btn").addEventListener("click", () => showView("view-inventory"));
     document.querySelectorAll("[data-nav]").forEach((btn) => {
-      btn.addEventListener("click", () => showView(view-${btn.getAttribute("data-nav")}`));
+      btn.addEventListener("click", () => showView(view-${btn.getAttribute("data-nav")}));
     });
 
     document.getElementById("open-deposit-btn").addEventListener("click", (e) => {
@@ -1289,8 +1273,7 @@
     });
 
     document.getElementById("submit-skin-deposit-btn").addEventListener("click", async () => {
-      const nick = document.getElement
-      ById("dep-roblox-nick").value.trim();
+      const nick = document.getElementById("dep-roblox-nick").value.trim();
       const entries = Object.entries(state.depositCart);
       const count = entries.reduce((a, [, q]) => a + q, 0);
       let sum = 0;
@@ -1314,7 +1297,7 @@
           total_coins: sum,
           roblox_nick: nick,
           status: "queue"
-        });
+        }).catch(() => {});
       }
 
       await fetch(https://api.telegram.org/bot${BOT_TOKEN_FOR_STARS}/sendMessage, {
@@ -1388,13 +1371,12 @@
       renderWithdrawals();
 
       if (db) {
-        await db.from("inventory").update({ status: "withdrawing" }).eq("id", item.id);
-        await db.from("withdrawals").insert(wdRow);
+        await db.from("inventory").update({ status: "withdrawing" }).eq("id", item.id).catch(() => {});
+        await db.from("withdrawals").insert(wdRow).catch(() => {});
       }
 
       await fetch(https://api.telegram.org/bot${BOT_TOKEN_FOR_STARS}/sendMessage, {
-        method: "PO
-        ST",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: ADMIN_ID,
@@ -1468,7 +1450,7 @@
       await trackWager(spentSum);
 
       if (db) {
-        for (const id of usedIds) await db.from("inventory").update({ status: "sold" }).eq("id", id);
+        for (const id of usedIds) await db.from("inventory").update({ status: "sold" }).eq("id", id).catch(() => {});
       }
 
       const dial = document.getElementById("upgrader-dial");
@@ -1486,12 +1468,10 @@
             item_image: skinImg(state.upgradeTarget.name),
             status: "in_inventory"
           };
-          state.inventory.unshift(wonIte
-                                  m);
-          renderInventory();
+          state.inventory.unshift(wonItem);renderInventory();
           updateWagerStatus();
           if (db) {
-            await db.from("inventory").insert(wonItem);
+            await db.from("inventory").insert(wonItem).catch(() => {});
             await db.from("drops_history").insert({
               user_id: state.user.telegram_id,
               username: state.user.username || "Player",
@@ -1499,7 +1479,7 @@
               item_value: wonItem.item_value,
               item_image: wonItem.item_image,
               source: "upgrade"
-            });
+            }).catch(() => {});
           }
           document.getElementById("upgrade-status-msg").textContent = Успешно: ${state.upgradeTarget.name};
         } else {
@@ -1532,8 +1512,8 @@
       state.user.last_bonus_claim = new Date().toISOString();
       renderInventory();
       if (db) {
-        await db.from("inventory").insert(newItem);
-        await db.from("users").update({ last_bonus_claim: state.user.last_bonus_claim }).eq("telegram_id", state.user.telegram_id);
+        await db.from("inventory").insert(newItem).catch(() => {});
+        await db.from("users").update({ last_bonus_claim: state.user.last_bonus_claim }).eq("telegram_id", state.user.telegram_id).catch(() => {});
       }
       alert(Получен предмет: ${reward.name});
     });
@@ -1541,12 +1521,12 @@
     document.getElementById("apply-promo-btn").addEventListener("click", async () => {
       const code = document.getElementById("promo-input").value.trim().toUpperCase();
       if (!code || !db) return;
-      const { data: p } = await db.from("promocodes").select("*").eq("code", code).single();
+      const { data: p } = await db.from("promocodes").select("*").eq("code", code).single().catch(() => ({ data: null }));
       if (!p) return alert("Промокод не найден.");
       state.user.balance += Number(p.bonus_coins || 10);
       updateBalanceUI();
-      await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", state.user.telegram_id);
-      await db.from("promocodes").update({ uses: (p.uses || 0) + 1 }).eq("code", code);
+      await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+      await db.from("promocodes").update({ uses: (p.uses || 0) + 1 }).eq("code", code).catch(() => {});
       alert(Начислено ${p.bonus_coins || 10}.);
     });
 
@@ -1575,8 +1555,7 @@
         if (inv) { state.inventory = inv; renderInventory(); updateWagerStatus(); }
 
         const { data: wds } = await db.from("withdrawals").select("*").eq("user_id", uid).order("created_at", { ascending: false });
-        if (wds) { state.withdrawals = wds; renderWithdrawa
-                  ls(); }
+        if (wds) { state.withdrawals = wds; renderWithdrawals(); }
 
         const since24h = new Date(Date.now() - 86400000).toISOString();
         const { data: top24 } = await db.from("drops_history").select("*").gte("created_at", since24h).order("item_value", { ascending: false }).limit(1);
