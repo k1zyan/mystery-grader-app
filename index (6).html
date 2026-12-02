@@ -1,0 +1,3531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MysteryGrader MM2</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080b12;
+      --panel: #101522;
+      --panel-2: #161d2f;
+      --border: #27344f;
+      --text: #f1f5ff;
+      --muted: #8a99b5;
+      --accent: #3b82f6;
+      --accent-dark: #1d4ed8;
+      --green: #22c55e;
+      --green-dark: #15803d;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rubik', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Плавные появления окон и элементов */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .smooth-view {
+      animation: fadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 95;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      opacity: 0;
+      transition: opacity 0.24s ease;
+    }
+    .modal-backdrop.open {
+      display: flex;
+      opacity: 1;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 16px;
+      transform: translateY(12px) scale(0.97);
+      opacity: 0;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+    .modal-backdrop.open .modal-box {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Кнопки */
+    .px-btn {
+      position: relative;
+      border: 2px solid #05070c;
+      background: var(--panel-2);
+      color: var(--text);
+      font-family: 'Rubik', sans-serif;
+      font-weight: 800;
+      cursor: pointer;
+      border-radius: 3px;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+        0 4px 0 #05070c;
+      transition: transform 0.11s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.11s ease, filter 0.15s ease;
+      user-select: none;
+    }
+    .px-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .px-btn:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45), 0 1px 0 #05070c;
+    }
+    .px-btn.primary {
+      background: var(--accent);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -2px 0 var(--accent-dark), 0 4px 0 #08122b;
+    }
+    .px-btn.success {
+      background: var(--green);
+      color: #05140a;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -2px 0 var(--green-dark), 0 4px 0 #05210f;
+    }
+    .px-btn.gold {
+      background: var(--gold);
+      color: #140c00;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -2px 0 #b45309, 0 4px 0 #241201;
+    }
+    .px-btn.danger {
+      background: var(--danger);
+      color: #fff;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), inset 0 -2px 0 #991b1b, 0 4px 0 #2a0606;
+    }
+    .px-btn.active-mode {
+      border-color: #fde68a;
+      outline: 2px solid var(--gold);
+    }
+
+    .px-card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04), 0 4px 0 rgba(0,0,0,0.55);
+      border-radius: 4px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    /* Тряска при 5x редком дропе */
+    @keyframes heavyShake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      15% { transform: translate3d(-7px, 4px, 0); }
+      30% { transform: translate3d(7px, -4px, 0); }
+      45% { transform: translate3d(-6px, -3px, 0); }
+      60% { transform: translate3d(6px, 3px, 0); }
+      75% { transform: translate3d(-4px, 2px, 0); }
+      90% { transform: translate3d(4px, -2px, 0); }
+    }
+    .screen-shake-heavy { animation: heavyShake 1.1s ease-in-out; }
+
+    #rare-bg-burst {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(245, 158, 11, 0.45), rgba(239, 68, 68, 0.14) 45%, transparent 72%);
+      transition: opacity 0.55s ease;
+    }
+    #rare-bg-burst.active { opacity: 1; }
+
+    /* Красивое плавное уведомление бота внизу */
+    #bot-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translate(-50%, 24px);
+      background: #141b2d;
+      border: 2px solid var(--gold);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.75);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 13px;
+      z-index: 150;
+      opacity: 0;
+      pointer-events: none;
+      max-width: 90vw;
+      text-align: center;
+      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #bot-toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    #bot-toast.error {
+      border-color: var(--danger);
+      color: #fecaca;
+    }
+
+    /* Скрытие следов внешнего репозитория при зажатии/копировании */
+    img, .skin-pic, .case-pic, .slot-pic, .drop-skin-pic {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      pointer-events: none;
+    }
+    .allow-touch { pointer-events: auto; }
+
+    /* Режим стримера (блюр запрещенных слов, чисел и иконок монет; при наведении/таче плавно снимается) */
+    body.streamer-mode .stream-blur {
+      filter: blur(7px);
+      transition: filter 0.22s ease;
+    }
+    body.streamer-mode .stream-blur-soft {
+      filter: blur(2.5px);
+      transition: filter 0.22s ease;
+    }
+    body.streamer-mode .stream-blur:hover,
+    body.streamer-mode .stream-blur:active,
+    body.streamer-mode .stream-blur.revealed,
+    body.streamer-mode .stream-blur-soft:hover,
+    body.streamer-mode .stream-blur-soft:active,
+    body.streamer-mode .stream-blur-soft.revealed {
+      filter: blur(0px) !important;
+    }
+
+    .app-layer {
+      position: relative;
+      z-index: 2;
+      max-width: 980px;
+      margin: 0 auto;
+      padding-bottom: 44px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--panel);
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .burger-btn {
+      width: 42px;
+      height: 36px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0;
+    }
+    .burger-btn span { display: block; width: 20px; height: 2.5px; background: var(--text); }
+
+    .balance-box { display: flex; align-items: center; gap: 8px; }
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 2px solid var(--border);
+      border-radius: 3px;
+      padding: 6px 10px;
+      font-weight: 900;
+      font-size: 15px;
+    }
+
+    /* Жирный шрифт и увеличенная качественная иконка монеты возле цены */
+    .price-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 900;
+      font-size: 15px;
+      color: var(--gold);
+      letter-spacing: 0.2px;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85);
+    }
+    .price-row.sm {
+      font-size: 13px;
+      gap: 5px;
+    }
+    .coin-icon {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      flex-shrink: 0;
+      display: inline-block;
+      image-rendering: -webkit-optimize-contrast;
+    }
+    .coin-icon.sm {
+      width: 19px;
+      height: 19px;
+    }
+
+    .plus-btn {
+      width: 36px;
+      height: 36px;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    /* Боковое меню */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      z-index: 80;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 280px;
+      max-width: 86vw;
+      background: var(--panel);
+      border-right: 2px solid var(--border);
+      z-index: 81;
+      transform: translateX(-102%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .profile-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      cursor: pointer;
+    }
+    .avatar-box {
+      width: 48px;
+      height: 48px;
+      border: 2px solid var(--gold);
+      background: var(--panel-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 22px;
+      color: var(--gold);
+      flex-shrink: 0;
+      overflow: hidden;
+      border-radius: 3px;
+    }
+    .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+    .tier-badge-icon {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      vertical-align: middle;
+      display: inline-block;
+    }
+
+    /* Топ дроп за 24ч */
+    .top-drop-banner {
+      margin: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .top-drop-left { min-width: 0; flex: 1; }
+    .top-drop-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .top-drop-right img.drop-skin-pic { width: 62px; height: 62px; object-fit: contain; }
+
+    /* Лайв дропы — окно всегда видно */
+    .live-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 12px;
+      margin: 0 12px;
+      min-height: 118px;
+      align-items: center;
+      scrollbar-width: none;
+    }
+    .live-strip::-webkit-scrollbar { display: none; }
+    .live-item {
+      width: 108px;
+      padding: 8px 6px;
+      text-align: center;
+      flex-shrink: 0;
+      border-bottom: 3px solid var(--accent);
+      cursor: pointer;
+    }
+    .live-item img.skin-pic { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto 4px; }
+
+    .section-title {
+      padding: 10px 12px 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .category-divider {
+      margin: 18px 12px 8px;
+      padding-top: 12px;
+      border-top: 2px dashed var(--border);
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .cases-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 0 12px;
+    }
+    .contents-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding: 0 12px 16px;
+    }
+
+    @media (min-width: 600px) {
+      .cases-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .contents-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    }
+    @media (min-width: 900px) {
+      .cases-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .contents-grid { grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    }
+
+    /* Картинки кейсов увеличены почти на всю рамку без увеличения самой рамки */
+    .case-card { padding: 10px 8px 12px; text-align: center; cursor: pointer; }
+    .case-card img.case-pic {
+      width: 100%;
+      max-width: 168px;
+      height: 152px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 6px;
+    }
+
+    /* Красивый современный стиль рулетки кейсов + возврат на центральный слот */
+    .roulette-wrap {
+      margin: 12px;
+      padding: 16px 10px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0e1424 0%, #141c30 50%, #0e1424 100%);
+      border-color: #364970;
+    }
+    .roulette-center-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, rgba(245,158,11,0.95), rgba(253,224,71,0.35) 50%, rgba(245,158,11,0.95));
+      z-index: 9;
+      pointer-events: none;
+    }
+    .roulette-pointer {
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 16px solid var(--gold);
+      filter: drop-shadow(0 2px 6px rgba(245,158,11,0.7));
+      z-index: 10;
+    }
+    .roulette-track { display: flex; gap: 8px; will-change: transform; }
+    .slot-card {
+      min-width: 124px;
+      height: 148px;
+      background: rgba(23, 30, 46, 0.92);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 6px;
+      flex-shrink: 0;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease, background 0.35s ease;
+    }
+    .slot-card.winner-glow {
+      transform: scale(1.07);
+      border-color: #fde047;
+      background: rgba(245, 158, 11, 0.16);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.7);
+    }
+    .slot-card img.slot-pic { width: 84px; height: 84px; object-fit: contain; }
+    .slot-name { font-size: 12px; font-weight: 800; margin-top: 5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 112px; }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 12px;
+      flex-wrap: wrap;
+    }
+
+    .skin-tile { padding: 10px 8px; text-align: center; position: relative; }
+    .skin-tile img.skin-pic { width: 92px; height: 92px; object-fit: contain; display: block; margin: 0 auto 6px; }
+    .skin-tile .name { font-size: 12px; font-weight: 800; word-break: break-word; }
+
+    /* Апгрейдер в стиле скриншотов (круглый прогресс-индикатор, стрелка справа/сверху, плавная анимация) */
+    .upgrader-stage {
+      position: relative;
+      width: 256px;
+      height: 256px;
+      margin: 14px auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .upgrader-pointer {
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-90deg);
+      z-index: 15;
+      width: 28px;
+      height: 32px;
+      background: linear-gradient(180deg, #fde047 0%, #f97316 100%);
+      clip-path: polygon(50% 100%, 0 0, 100% 0);
+      filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.85));
+    }
+    .upgrader-outer-ring {
+      position: relative;
+      width: 244px;
+      height: 244px;
+      border-radius: 50%;
+      padding: 12px;
+      background: conic-gradient(from 0deg, var(--dial-color, #22c55e) var(--win-deg, 0deg), rgba(30, 41, 59, 0.85) var(--win-deg, 0deg) 360deg);
+      box-shadow:
+        0 0 0 5px #060911,
+        0 0 32px rgba(34, 197, 94, 0.25),
+        inset 0 0 18px rgba(0, 0, 0, 0.85);
+      transition: transform 5.2s cubic-bezier(0.11, 0.89, 0.19, 1);
+    }
+    .upgrader-outer-ring.fast { transition-duration: 2.2s; }
+    .upgrader-inner-core {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #162236 0%, #090d16 100%);
+      border: 3px solid #2b3c5c;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .upgrader-center-readout {
+      position: absolute;
+      inset: 24px;
+      border-radius: 50%;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      text-align: center;
+    }
+
+    .upgrade-slots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 0 12px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .inline-selector-box {
+      margin: 12px;
+      padding: 12px;
+    }
+    .selectable-tile {
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .selectable-tile.selected {
+      border-color: #fde047 !important;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .modal-box { width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; padding: 16px; }
+    input.px-input, select.px-input, textarea.px-input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 2px solid var(--border);
+      padding: 9px 10px;
+      font-family: 'Rubik', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      margin-top: 6px;
+      border-radius: 3px;
+    }
+    .fallback-q {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel-2);
+      border: 2px dashed var(--border);
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--muted);
+    }
+    .hidden { display: none !important; }
+
+    /* Экран подтверждения 18+ при первом входе */
+    #age-gate-screen {
+      position: fixed;
+      inset: 0;
+      background: #070a10;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="rare-bg-burst"></div>
+  <div id="bot-toast"></div>
+
+  <!-- Экран 18+ при входе -->
+  <div id="age-gate-screen" class="hidden">
+    <div class="px-card" style="max-width: 420px; width: 100%; padding: 20px; text-align: center;">
+      <div style="font-size: 18px; font-weight: 900; color: var(--gold); margin-bottom: 10px;">MysteryGrader</div>
+      <p style="font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 16px;">
+        Виртуальный симулятор кейсов и апгрейдов для предметов MM2. Реальных ставок на деньги нет.
+      </p>
+      <label style="display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 14px; cursor: pointer; margin-bottom: 16px;">
+        <input type="checkbox" id="age-check-input" style="width: 18px; height: 18px; accent-color: var(--green);" />
+        <span>Мне есть 18 лет</span>
+      </label>
+      <button type="button" class="px-btn success" id="age-continue-btn" style="padding: 11px 22px; width: 100%;">Продолжить</button>
+    </div>
+  </div>
+
+  <div class="app-layer" id="app-root">
+    <header class="topbar">
+      <button type="button" class="px-btn burger-btn" id="open-drawer-btn" aria-label="Меню">
+        <span></span><span></span><span></span>
+      </button>
+
+      <div class="balance-box">
+        <div class="coin-pill">
+          <img src="./Pictures/Coin.png" alt="Coin" class="coin-icon stream-blur-soft" />
+          <span id="ui-balance" class="stream-blur">0</span>
+        </div>
+        <button type="button" class="px-btn primary plus-btn" id="open-deposit-btn" title="Пополнение">+</button>
+      </div>
+    </header>
+
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <aside class="drawer" id="drawer">
+      <div class="px-card profile-mini" id="drawer-profile-btn">
+        <div class="avatar-box" id="drawer-avatar-box">?</div>
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="drawer-username" style="font-weight:800; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@player</span>
+            <img id="drawer-tier-icon" class="tier-badge-icon stream-blur-soft" src="./Pictures/BronzeCoin.png" alt="" />
+          </div>
+          <div style="margin-top:3px;">
+            <span class="price-row sm">
+              <span id="drawer-balance" class="stream-blur">0</span>
+              <img src="./Pictures/Coin.png" class="coin-icon sm stream-blur-soft" />
+            </span>
+          </div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px; font-weight:700;">Профиль и инвентарь</div>
+        </div>
+      </div>
+
+      <button type="button" class="px-btn" data-nav="cases" style="padding:10px; text-align:left;">Кейсы</button>
+      <button type="button" class="px-btn" data-nav="upgrader" style="padding:10px; text-align:left;"><span class="stream-blur">Апгрейдер</span></button>
+      <button type="button" class="px-btn" data-nav="bonuses" style="padding:10px; text-align:left;">БОНУСЫ</button>
+      <button type="button" class="px-btn" data-nav="referrals" style="padding:10px; text-align:left;">Рефералы</button>
+      <button type="button" class="px-btn" data-nav="settings" style="padding:10px; text-align:left;">Настройки</button>
+      <button type="button" class="px-btn" data-nav="terms" style="padding:10px; text-align:left;">Условия пользования</button>
+      <button type="button" class="px-btn gold hidden" id="nav-admin-btn" data-nav="admin" style="padding:10px; text-align:left;">Админ-панель</button>
+    </aside>
+
+    <!-- 1. ГЛАВНАЯ: КЕЙСЫ -->
+    <section id="view-cases" class="smooth-view">
+      <div class="px-card top-drop-banner hidden" id="top-drop-banner">
+        <div class="top-drop-left">
+          <div style="font-size:11px; color:var(--gold); font-weight:800;">ТОП ДРОП ЗА 24 ЧАСА</div>
+          <div id="top-24h-name" style="font-size:15px; font-weight:800; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+          <div id="top-24h-user" style="font-size:11px; color:var(--muted); font-weight:700;"></div>
+        </div>
+        <div class="top-drop-right">
+          <span class="price-row">
+            <span id="top-24h-val" class="stream-blur">0</span>
+            <img src="./Pictures/Coin.png" class="coin-icon stream-blur-soft" />
+          </span>
+          <img id="top-24h-img" class="drop-skin-pic" src="" alt="" />
+        </div>
+      </div>
+
+      <div class="section-title">Дропы в реальном времени</div>
+      <div class="px-card live-strip" id="live-drops-strip">
+        <div style="font-size:12px; color:var(--muted); font-weight:700; width:100%; text-align:center;">Лента дропов пуста</div>
+      </div>
+
+      <div class="section-title">Разные</div>
+      <div class="cases-grid" id="cases-grid-regular"></div>
+
+      <div class="category-divider">За пополнения</div>
+      <div class="cases-grid" id="cases-grid-deposits"></div>
+    </section>
+
+    <!-- 2. ОТКРЫТИЕ КЕЙСА -->
+    <section id="view-case-detail" class="hidden smooth-view">
+      <div style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between;">
+        <button type="button" class="px-btn" id="back-to-cases-btn" style="padding:7px 12px; font-size:12px;">Назад</button>
+        <div id="detail-case-title" style="font-weight:800; font-size:16px;">Кейс</div>
+        <div style="width:64px;"></div>
+      </div>
+
+      <!-- Специальные окна для бесплатного Seer case -->
+      <div id="seer-requirements-box" class="hidden" style="padding:0 12px 6px; display:flex; flex-direction:column; gap:8px;">
+        <div class="px-card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="font-size:12px; font-weight:800;">Подписка на канал https://t.me/MysteryGrader</div>
+          <button type="button" class="px-btn primary" id="seer-sub-btn" style="padding:7px 12px; font-size:12px;">подписаться</button>
+        </div>
+        <div class="px-card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="font-size:12px; font-weight:800;">Вставить тег @MysteryGrader_bot в имя или фамилию</div>
+          <button type="button" class="px-btn gold" id="seer-copy-tag-btn" style="padding:7px 12px; font-size:12px;">Скопировать</button>
+        </div>
+      </div>
+
+      <!-- Статус депозитных кейсов (200 / 1000) -->
+      <div id="deposit-case-status-box" class="px-card hidden" style="margin:0 12px 8px; padding:10px 12px; font-size:12px; font-weight:800; color:var(--gold);"></div>
+
+      <div class="px-card roulette-wrap">
+        <div class="roulette-pointer"></div>
+        <div class="roulette-center-line"></div>
+        <div id="roulette-slots-container" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+
+      <!-- Выпавший предмет прямо под рулеткой с кнопкой продать -->
+      <div id="case-last-drop-bar" class="px-card hidden" style="margin:0 12px 8px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <img id="case-drop-img" src="" alt="" style="width:46px; height:46px; object-fit:contain;" />
+          <div style="min-width:0;">
+            <div id="case-drop-title" style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+            <div style="font-size:11px; color:var(--muted); font-weight:700;">Предмет добавлен в инвентарь</div>
+          </div>
+        </div>
+        <button type="button" class="px-btn success" id="case-drop-sell-btn" style="padding:7px 12px; font-size:12px; flex-shrink:0;"></button>
+      </div>
+
+      <div class="controls-row">
+        <button type="button" class="px-btn mult-btn active-mode" data-mult="1" style="padding:8px 12px;">1x</button>
+        <button type="button" class="px-btn mult-btn" data-mult="3" style="padding:8px 12px;">3x</button>
+        <button type="button" class="px-btn mult-btn" data-mult="5" style="padding:8px 12px;">5x</button>
+        <button type="button" class="px-btn gold" id="turbo-case-btn" title="Быстрое открытие" style="padding:8px 12px; display:inline-flex; align-items:center; justify-content:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        </button>
+        <button type="button" class="px-btn hidden" id="skip-case-btn" style="padding:8px 14px; background:#334155;">пропустить</button>
+        <button type="button" class="px-btn success" id="spin-case-btn" style="padding:9px 20px;">Открыть</button>
+      </div>
+
+      <div class="section-title">Содержимое кейса</div>
+      <div class="contents-grid" id="case-contents-grid"></div>
+    </section>
+
+    <!-- 3. АПГРЕЙДЕР (выбор снизу без всплывающих окон + плавное колесо) -->
+    <section id="view-upgrader" class="hidden smooth-view">
+      <div style="padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:800; font-size:16px;" class="stream-blur">Апгрейдер</span>
+        <button type="button" class="px-btn" data-nav="cases" style="padding:6px 10px; font-size:12px;">Кейсы</button>
+      </div>
+
+      <div class="upgrader-stage">
+        <div class="upgrader-pointer"></div>
+        <div class="upgrader-outer-ring" id="upgrader-dial" style="--win-deg: 0deg; --dial-color: #22c55e;">
+          <div class="upgrader-inner-core"></div>
+        </div>
+        <div class="upgrader-center-readout">
+          <div style="font-size:11px; font-weight:800; color:var(--muted);">ШАНС</div>
+          <div id="upgrade-chance-text" style="font-size:28px; font-weight:900; color:var(--green); margin:2px 0;">0%</div>
+          <div id="upgrade-outcome-label" style="font-size:11px; font-weight:900; color:var(--muted); text-transform:uppercase;">Макс. 75%</div>
+        </div>
+      </div>
+
+      <div class="upgrade-slots">
+        <div class="px-card" style="padding:10px; text-align:center;">
+          <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Предметы (до 6)</div>
+          <div id="selected-inv-list" style="font-size:12px; color:var(--muted); min-height:36px;">Тапайте предметы внизу</div>
+        </div>
+
+        <div class="px-card" style="padding:10px; text-align:center;">
+          <div style="font-size:12px; font-weight:800; margin-bottom:4px;" class="stream-blur">Цель (макс. 1)</div>
+          <div id="selected-target-box" style="font-size:12px; color:var(--muted); min-height:36px;">Не выбрана</div>
+        </div>
+      </div>
+
+      <div class="controls-row" style="margin-top:10px;">
+        <button type="button" class="px-btn gold" id="turbo-upgrade-btn" title="Быстрый апгрейд" style="padding:9px 12px; display:inline-flex; align-items:center; justify-content:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        </button>
+        <button type="button" class="px-btn primary" id="toggle-target-mode-btn" style="padding:9px 16px;"><span class="stream-blur">Цель</span></button>
+        <button type="button" class="px-btn success" id="start-upgrade-btn" style="padding:10px 22px;"><span class="stream-blur">Прокачать</span></button>
+      </div>
+
+      <div id="upgrade-status-msg" style="text-align:center; font-size:13px; font-weight:800; color:var(--muted); padding:2px 12px 8px;"></div>
+
+      <!-- Нижняя панель выбора: инвентарь или список целей -->
+      <div class="px-card inline-selector-box">
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <button type="button" class="px-btn primary" id="selector-tab-inv" style="padding:7px 12px; font-size:12px;">Ваш инвентарь</button>
+          <button type="button" class="px-btn" id="selector-tab-targets" style="padding:7px 12px; font-size:12px;"><span class="stream-blur">Цель</span></button>
+        </div>
+        <div id="upgrader-bottom-grid" class="contents-grid" style="padding:0;"></div>
+      </div>
+    </section>
+
+    <!-- 4. БОНУСЫ -->
+    <section id="view-bonuses" class="hidden smooth-view" style="padding:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span style="font-weight:800; font-size:16px;">БОНУСЫ</span>
+        <button type="button" class="px-btn" data-nav="cases" style="padding:6px 10px; font-size:12px;">Кейсы</button>
+      </div>
+
+      <div class="px-card" style="padding:14px;">
+        <div style="font-weight:800; font-size:14px; color:var(--gold);">Бесплатный кейс за пополнение 200+</div>
+        <p style="font-size:12px; color:var(--muted); line-height:1.45; margin:8px 0 12px;">
+          При пополнении от 200 монет доступен бесплатный бонусный дроп раз в 3 дня.
+        </p>
+        <button type="button" class="px-btn primary" id="claim-3d-bonus-btn" style="padding:9px 16px;">Забрать кейс</button>
+      </div>
+    </section>
+
+    <!-- 5. РЕФЕРАЛЫ И ПАРТНЕРСТВО -->
+    <section id="view-referrals" class="hidden smooth-view" style="padding:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span style="font-weight:800; font-size:16px;">Рефералы</span>
+        <button type="button" class="px-btn" data-nav="cases" style="padding:6px 10px; font-size:12px;">Кейсы</button>
+      </div>
+
+      <div class="px-card" style="padding:12px; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:8px;">Уровни рефералов (процент от пополнений)</div>
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; text-align:center;">
+          <div class="px-card" style="padding:8px 4px;">
+            <img src="./Pictures/BronzeCoin.png" class="tier-badge-icon stream-blur-soft" style="width:28px;height:28px;" />
+            <div style="font-size:11px;font-weight:800;">1 ур.</div>
+            <div style="font-size:12px;font-weight:900;color:var(--gold);">3%</div>
+            <div style="font-size:10px;color:var(--muted);">0+</div>
+          </div>
+          <div class="px-card" style="padding:8px 4px;">
+            <img src="./Pictures/SilverCoin.png" class="tier-badge-icon stream-blur-soft" style="width:28px;height:28px;" />
+            <div style="font-size:11px;font-weight:800;">2 ур.</div>
+            <div style="font-size:12px;font-weight:900;color:var(--gold);">5%</div>
+            <div style="font-size:10px;color:var(--muted);">25 реф.</div>
+          </div>
+          <div class="px-card" style="padding:8px 4px;">
+            <img src="./Pictures/GoldenCoin.png" class="tier-badge-icon stream-blur-soft" style="width:28px;height:28px;" />
+            <div style="font-size:11px;font-weight:800;">3 ур.</div>
+            <div style="font-size:12px;font-weight:900;color:var(--gold);">8%</div>
+            <div style="font-size:10px;color:var(--muted);">75 реф.</div>
+          </div>
+          <div class="px-card" style="padding:8px 4px;">
+            <img src="./Pictures/DiamondCoin.png" class="tier-badge-icon stream-blur-soft" style="width:28px;height:28px;" />
+            <div style="font-size:11px;font-weight:800;">4 ур.</div>
+            <div style="font-size:12px;font-weight:900;color:var(--gold);">10%</div>
+            <div style="font-size:10px;color:var(--muted);">250 реф.</div>
+          </div>
+          <div class="px-card" style="padding:8px 4px;">
+            <img src="./Pictures/EmeraldCoin.png" class="tier-badge-icon stream-blur-soft" style="width:28px;height:28px;" />
+            <div style="font-size:11px;font-weight:800;">5 ур.</div>
+            <div style="font-size:12px;font-weight:900;color:var(--gold);">13%</div>
+            <div style="font-size:10px;color:var(--muted);">1000 реф.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Начисления и списания рефералов -->
+      <div class="upgrade-slots" style="padding:0; margin-bottom:12px;">
+        <div class="px-card" style="padding:12px; text-align:center;">
+          <div style="font-size:11px; color:var(--muted); font-weight:800;">Накоплено реферальных</div>
+          <div style="margin-top:6px; font-size:16px; font-weight:900; color:var(--green);">
+            +<span id="ref-earned-val" class="stream-blur">0</span>
+            <img src="./Pictures/Coin.png" class="coin-icon sm stream-blur-soft" />
+          </div>
+          <button type="button" class="px-btn success" id="claim-ref-earned-btn" style="padding:7px 14px; font-size:12px; margin-top:8px;">Забрать</button>
+        </div>
+
+        <div class="px-card" style="padding:12px; text-align:center;">
+          <div style="font-size:11px; color:var(--muted); font-weight:800;">Долг / списание реф. баланса</div>
+          <div id="ref-debt-box" style="margin-top:8px; font-size:15px; font-weight:900; color:var(--danger);">
+            -<span id="ref-debt-val" class="stream-blur">0</span>
+            <img src="./Pictures/Coin.png" class="coin-icon sm stream-blur-soft" />
+          </div>
+          <div style="font-size:10px; color:var(--muted); margin-top:6px;">Пополнения гасят минус (основной баланс в 0)</div>
+        </div>
+      </div>
+
+      <!-- Кнопка партнерства внутри вкладки Рефералы -->
+      <div class="px-card" style="padding:14px;">
+        <div style="font-size:14px; font-weight:900; color:var(--gold); margin-bottom:6px;">Партнерство</div>
+        <p style="font-size:12px; color:var(--muted); line-height:1.45; margin:0 0 10px;">
+          Здесь вы можете стать партнером.<br>
+          Ваша задача: 1. Стримить на площадке Tik Tok. 2. Иметь стабильный онлайн 15+ зрителей. 3. Регулярные стримы. 4. Свой TikTok и Telegram канал.<br>
+          Что предлагаем мы: Выплаты за онлайн на стримах. Ваш собственный кейс, если станете популярны по нашему боту (75+ онлайна на 3+ стримах по нашему боту). Ваш собственный реферальный промокод для пополнений.
+        </p>
+        <button type="button" class="px-btn primary" id="open-partner-modal-btn" style="padding:9px 16px; width:100%;">Подать заявку на партнерство</button>
+      </div>
+    </section>
+
+    <!-- 6. НАСТРОЙКИ -->
+    <section id="view-settings" class="hidden smooth-view" style="padding:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span style="font-weight:800; font-size:16px;">Настройки</span>
+        <button type="button" class="px-btn" data-nav="cases" style="padding:6px 10px; font-size:12px;">Кейсы</button>
+      </div>
+
+      <div class="px-card" style="padding:14px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-weight:800; font-size:14px;">Режим стримера</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:3px;">
+            Блюрит монеты, баланс и запретные слова для TikTok. При наведении/касании блюр плавно снимается.
+          </div>
+        </div>
+        <button type="button" class="px-btn" id="toggle-streamer-mode-btn" style="padding:8px 14px;">Выкл</button>
+      </div>
+    </section>
+
+    <!-- 7. УСЛОВИЯ ПОЛЬЗОВАНИЯ -->
+    <section id="view-terms" class="hidden smooth-view" style="padding:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span style="font-weight:800; font-size:16px;">Условия пользования</span>
+        <button type="button" class="px-btn" data-nav="cases" style="padding:6px 10px; font-size:12px;">Кейсы</button>
+      </div>
+
+      <div class="px-card" style="padding:14px; font-size:12px; color:var(--muted); line-height:1.55;">
+        <div style="font-weight:900; color:var(--text); font-size:14px; margin-bottom:8px;">Правила сервиса MysteryGrader</div>
+        <p>1. Сервис предназначен для пользователей старше 18 лет и является развлекательным приложением с виртуальной валютой MG и внутриигровыми предметами MM2.</p>
+        <p>2. Запрещена накрутка рефералов, мультиаккаунтинг и злоупотребление бонусными механиками.</p>
+        <p>3. Вывод предметов доступен при соблюдении условий минимального пополнения и отыгрыша.</p>
+        <p>4. Администрация оставляет за собой право временно приостанавливать выдачу выводов на время технического обслуживания.</p>
+      </div>
+    </section>
+
+    <!-- 8. ИНВЕНТАРЬ / ПРОФИЛЬ -->
+    <section id="view-inventory" class="hidden smooth-view" style="padding:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span id="profile-view-title" style="font-weight:800; font-size:16px;">Инвентарь</span>
+        <button type="button" class="px-btn" id="profile-back-btn" data-nav="cases" style="padding:6px 10px; font-size:12px;">Кейсы</button>
+      </div>
+
+      <!-- Окошко лучшего дропа за все время с картинкой и ценой -->
+      <div class="px-card" style="padding:12px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div style="min-width:0;">
+          <div style="font-size:11px; color:var(--gold); font-weight:900;">ЛУЧШИЙ ДРОП ЗА ВСЕ ВРЕМЯ</div>
+          <div id="best-drop-card-name" style="font-size:14px; font-weight:800; margin-top:3px;">Пока нет дропов</div>
+          <div id="best-drop-card-price" style="margin-top:4px;"></div>
+        </div>
+        <img id="best-drop-card-img" src="" alt="" class="hidden" style="width:60px; height:60px; object-fit:contain; flex-shrink:0;" />
+      </div>
+
+      <div class="px-card" style="padding:10px 12px; margin-bottom:10px;">
+        <div style="font-size:11px; color:var(--muted);" id="wager-status-text">Отыгрыш: проверка...</div>
+        <div style="font-size:11px; color:var(--gold); margin-top:4px; font-weight:700;" id="bound-streamer-text"></div>
+      </div>
+
+      <div id="profile-tabs-row" style="display:flex; gap:8px; margin-bottom:10px;">
+        <button type="button" class="px-btn primary" id="tab-inv-items" style="padding:8px 12px; font-size:12px;">Предметы</button>
+        <button type="button" class="px-btn" id="tab-inv-withdrawals" style="padding:8px 12px; font-size:12px;">Мои выводы</button>
+        <button type="button" class="px-btn" id="tab-inv-history" style="padding:8px 12px; font-size:12px;">История дропов</button>
+      </div>
+
+      <div id="inventory-items-list" class="contents-grid" style="padding:0 0 12px;"></div>
+      <div id="inventory-withdrawals-list" class="hidden" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
+      <div id="inventory-history-list" class="hidden contents-grid" style="padding:0 0 12px;"></div>
+
+      <div class="px-card" id="promo-box-card" style="padding:12px; margin-top:8px;">
+        <div style="font-size:12px; font-weight:800;" class="stream-blur">Промокод</div>
+        <input type="text" class="px-input" id="promo-input" placeholder="Введите реферальный или обычный промокод" />
+        <button type="button" class="px-btn primary" id="apply-promo-btn" style="padding:8px 14px; font-size:12px; margin-top:8px;">Применить</button>
+      </div>
+    </section>
+
+    <!-- 9. АДМИН-ПАНЕЛЬ -->
+    <section id="view-admin" class="hidden smooth-view" style="padding:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span style="font-weight:800; font-size:16px; color:var(--gold);">Админ-панель</span>
+        <button type="button" class="px-btn" data-nav="cases" style="padding:6px 10px; font-size:12px;">Кейсы</button>
+      </div>
+
+      <!-- Открыть / закрыть выводы -->
+      <div class="px-card" style="padding:12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <div style="font-size:13px; font-weight:800;">Управление выводами</div>
+          <div style="font-size:11px; color:var(--muted);" id="adm-wd-state-label">Статус: открыты</div>
+        </div>
+        <button type="button" class="px-btn danger" id="adm-toggle-wd-btn" style="padding:8px 14px; font-size:12px;">закрыть выводы</button>
+      </div>
+
+      <!-- Выдать баланс -->
+      <div class="px-card" style="padding:12px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Выдать баланс</div>
+        <input type="number" class="px-input" id="adm-bal-uid" placeholder="Telegram ID (оставь пустым для себя)" />
+        <input type="number" class="px-input" id="adm-bal-amount" placeholder="Сумма монет" />
+        <button type="button" class="px-btn success" id="adm-give-bal-btn" style="padding:9px 14px; width:100%; margin-top:8px;">Начислить монеты</button>
+      </div>
+
+      <!-- Создать промокод на монеты -->
+      <div class="px-card" style="padding:12px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Промокод на монеты</div>
+        <input type="text" class="px-input" id="adm-promo-code" placeholder="Код (например: BONUS100)" />
+        <input type="number" class="px-input" id="adm-promo-coins" placeholder="Сколько монет" />
+        <input type="number" class="px-input" id="adm-promo-uses" placeholder="Макс. активаций" />
+        <button type="button" class="px-btn primary" id="adm-create-promo-btn" style="padding:9px 14px; width:100%; margin-top:8px;">Создать промокод на монеты</button>
+      </div>
+
+      <!-- Создать промокод на бесплатное открытие кейса -->
+      <div class="px-card" style="padding:12px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:6px; color:var(--green);">Промокод на бесплатный кейс (1 шт)</div>
+        <input type="text" class="px-input" id="adm-case-promo-code" placeholder="Код (например: FREERED)" />
+        <select class="px-input" id="adm-case-promo-select"></select>
+        <input type="number" class="px-input" id="adm-case-promo-uses" placeholder="Макс. активаций" />
+        <button type="button" class="px-btn success" id="adm-create-case-promo-btn" style="padding:9px 14px; width:100%; margin-top:8px;">Создать промокод на кейс</button>
+      </div>
+
+      <!-- Добавить реферальный промокод стримера -->
+      <div class="px-card" style="padding:12px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:6px; color:var(--gold);">Добавить реферальный промокод (стримера)</div>
+        <input type="text" class="px-input" id="adm-ref-code" placeholder="Код стримера" />
+        <input type="number" class="px-input" id="adm-ref-streamer-id" placeholder="Telegram ID стримера" />
+        <input type="number" class="px-input" id="adm-ref-percent" placeholder="Бонус % к пополнению (например: 15)" />
+        <button type="button" class="px-btn gold" id="adm-create-ref-btn" style="padding:9px 14px; width:100%; margin-top:8px;">Добавить реферальный промокод</button>
+      </div>
+
+      <!-- Наличие скинов от 50 монет для замены при выводе -->
+      <div class="px-card" style="padding:12px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Наличие скинов в боте (от 50 монет, для замены при выводе)</div>
+        <select class="px-input" id="adm-stock-skin-select"></select>
+        <input type="number" class="px-input" id="adm-stock-qty-input" min="0" placeholder="Количество в наличии" />
+        <button type="button" class="px-btn primary" id="adm-save-stock-btn" style="padding:9px 14px; width:100%; margin-top:8px;">Сохранить наличие</button>
+        <div id="adm-stock-summary" style="font-size:11px; color:var(--muted); margin-top:8px;"></div>
+      </div>
+
+      <!-- Список промокодов -->
+      <div class="px-card" style="padding:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">Активные промокоды и рефки</div>
+        <div id="adm-promos-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- МОДАЛКА ПОПОЛНЕНИЯ -->
+  <div class="modal-backdrop" id="deposit-modal">
+    <div class="px-card modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-weight:800; font-size:15px;">Пополнение</span>
+        <button type="button" class="px-btn" id="close-deposit-btn" style="padding:4px 10px;">X</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button type="button" class="px-btn primary" id="dep-tab-skins" style="padding:8px 12px; font-size:12px;">Скины MM2</button>
+        <button type="button" class="px-btn" id="dep-tab-stars" style="padding:8px 12px; font-size:12px;">Telegram Stars</button>
+      </div>
+
+      <div class="px-card" style="padding:8px 10px; margin-bottom:10px; background:var(--panel-2);">
+        <div style="font-size:11px; font-weight:800; color:var(--gold);">Реферальный промокод на бонус % к пополнению</div>
+        <div style="display:flex; gap:6px; margin-top:4px;">
+          <input type="text" class="px-input" id="dep-ref-code-input" placeholder="Введите код стримера" style="margin-top:0;" />
+          <button type="button" class="px-btn gold" id="dep-apply-ref-btn" style="padding:0 12px; font-size:12px;">ОК</button>
+        </div>
+        <div id="dep-ref-status" style="font-size:11px; color:var(--green); margin-top:4px; font-weight:700;"></div>
+      </div>
+
+      <div id="dep-panel-skins">
+        <div style="font-size:11px; color:var(--muted); margin-bottom:8px;">
+          Макс. 4 предмета (от 50 монет). Мин. сумма: 50. Базовый бонус: +10%.
+        </div>
+        <input type="text" class="px-input" id="dep-roblox-nick" placeholder="Ваш ник в Roblox" style="margin-bottom:8px;" />
+        <div id="dep-skins-catalog" class="contents-grid" style="padding:0; max-height:240px; overflow-y:auto;"></div>
+        <div style="margin-top:10px; font-size:13px; font-weight:800; display:flex; align-items:center; gap:6px;">
+          <span>Выбрано: <span id="dep-selected-count">0</span>/4 | К зачислению:</span>
+          <span class="price-row"><span id="dep-total-coins" class="stream-blur">0</span> <img src="./Pictures/Coin.png" class="coin-icon stream-blur-soft" /></span>
+        </div>
+        <button type="button" class="px-btn success" id="submit-skin-deposit-btn" style="padding:9px 14px; width:100%; margin-top:8px;">Пополнить</button>
+      </div>
+
+      <div id="dep-panel-stars" class="hidden">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+          Курс: 1 звезда = 1.3. Минимум: 10 звезд.
+        </div>
+        <input type="number" class="px-input" id="stars-amount-input" min="10" value="10" placeholder="Количество звезд (от 10)" />
+        <div id="stars-calc-text" style="font-size:13px; font-weight:800; margin:8px 0;">К зачислению: 13</div>
+        <button type="button" class="px-btn gold" id="create-stars-invoice-btn" style="padding:10px 14px; width:100%;">
+          Оплатить пополнение 13 за 10 telegram stars
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ОЖИДАНИЯ ТРЕЙДА / ОЧЕРЕДИ НА 5 МИНУТ -->
+  <div class="modal-backdrop" id="trade-queue-modal">
+    <div class="px-card modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-weight:900; font-size:15px; color:var(--gold);">Ожидание трейда</span>
+        <button type="button" class="px-btn" id="close-trade-queue-btn" style="padding:4px 10px;">X</button>
+      </div>
+      <div id="trade-timer-badge" style="font-size:18px; font-weight:900; color:var(--green); margin-bottom:8px;">05:00</div>
+      <p style="font-size:13px; line-height:1.5; margin:0 0 10px;">
+        Зайди в игру, приймите трейд от MysteryGrader1<br>
+        Добавьте предметы<br>
+        Нажмите принять<br>
+        После передачи MG коины будут зачислены на баланс.
+      </p>
+      <div class="px-card" style="padding:10px; background:var(--panel-2); margin-bottom:10px;">
+        <div style="font-size:11px; color:var(--muted); font-weight:800;">Ссылка на сервер:</div>
+        <div id="trade-server-link-box" style="font-size:13px; font-weight:800; color:var(--gold); margin-top:4px; opacity:0; transition:opacity 0.45s ease;">
+          Ожидание выдачи ссылки администратором...
+        </div>
+      </div>
+      <button type="button" class="px-btn primary" id="simulate-trade-complete-btn" style="padding:8px 14px; font-size:12px; width:100%;">Подтвердить передачу (зачислить на баланс)</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ВЫВОДА + ЗАМЕНА НА СКИНЫ ИЗ НАЛИЧИЯ (ДО 5 ШТ + СДАЧА) -->
+  <div class="modal-backdrop" id="withdraw-modal">
+    <div class="px-card modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-weight:800; font-size:15px;">Вывод предмета</span>
+        <button type="button" class="px-btn" id="close-withdraw-btn" style="padding:4px 10px;">X</button>
+      </div>
+      <div id="wd-item-info" style="font-size:13px; font-weight:800; margin-bottom:8px;"></div>
+      <div id="wd-stock-warning" class="hidden" style="font-size:12px; color:var(--gold); font-weight:800; margin-bottom:8px;"></div>
+      <div id="wd-replacement-picker" class="hidden" style="margin-bottom:10px;">
+        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Выберите до 5 скинов из наличия (разница вернётся сдачей на баланс):</div>
+        <div id="wd-rep-grid" class="contents-grid" style="padding:0; max-height:190px; overflow-y:auto;"></div>
+        <div id="wd-rep-summary" style="font-size:12px; font-weight:800; margin-top:6px; color:var(--green);"></div>
+      </div>
+      <input type="text" class="px-input" id="wd-roblox-nick" placeholder="Ник в Roblox" />
+      <input type="text" class="px-input" id="wd-preferred-time" placeholder="Удобное время (например: сегодня 19:30)" />
+      <button type="button" class="px-btn success" id="confirm-withdraw-btn" style="padding:10px 14px; width:100%; margin-top:10px;">Отправить заявку</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА АНКЕТЫ ПАРТНЕРСТВА -->
+  <div class="modal-backdrop" id="partner-modal">
+    <div class="px-card modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-weight:900; font-size:15px; color:var(--gold);">Анкета партнера</span>
+        <button type="button" class="px-btn" id="close-partner-btn" style="padding:4px 10px;">X</button>
+      </div>
+      <input type="text" class="px-input" id="part-tiktok" placeholder="TikTok username" />
+      <input type="text" class="px-input" id="part-tg-channel" placeholder="Telegram канал" />
+      <input type="text" class="px-input" id="part-roblox" placeholder="Roblox username" />
+      <input type="text" class="px-input" id="part-tg-user" placeholder="Telegram username" />
+      <button type="button" class="px-btn success" id="submit-partner-btn" style="padding:10px 14px; width:100%; margin-top:12px;">Отправить</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://nefsbdgxmyuikwfjaink.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_ePcZ4dJYc32aaCOpgkE7eQ_u9hguhxb";
+    const BOT_USERNAME_TAG = "@MysteryGrader_bot";
+    const CHANNEL_URL = "https://t.me/MysteryGrader";
+    const BOT_TOKEN_FOR_STARS = "9258940968:AAHw_lumb1JgQiteBN229skzNrN21ffjEOY";
+    const ADMIN_ID = 2092773964;
+
+    const tgApp = window.Telegram?.WebApp;
+    try {
+      if (tgApp) {
+        tgApp.ready();
+        tgApp.expand();
+      }
+    } catch (_) {}
+
+    let db = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (_) {}
+
+    // Синтезатор звуков через Web Audio API (без внешних файлов)
+    const SoundFX = (() => {
+      let ctx = null;
+      function getCtx() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function tone(freq, type, duration, gainVal, delay = 0, endFreq = null) {
+        try {
+          const c = getCtx();
+          if (!c) return;
+          const now = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        } catch (_) {}
+      }
+      return {
+        click: () => tone(520, "triangle", 0.06, 0.08, 0, 680),
+        caseOpen: () => {
+          tone(280, "sawtooth", 0.16, 0.09, 0, 560);
+          tone(420, "triangle", 0.22, 0.09, 0.09, 840);
+        },
+        caseTick: () => tone(920, "square", 0.03, 0.035, 0, 520),
+        dropItem: () => {
+          tone(523.25, "triangle", 0.14, 0.11, 0);
+          tone(659.25, "triangle", 0.14, 0.11, 0.08);
+          tone(783.99, "triangle", 0.22, 0.12, 0.16);
+        },
+        megaDrop: () => {
+          tone(220, "sawtooth", 0.35, 0.15, 0, 880);
+          tone(587.33, "triangle", 0.25, 0.14, 0.12);
+          tone(880, "triangle", 0.4, 0.15, 0.24);
+        },
+        upgradeSpin: () => tone(240, "sine", 0.65, 0.1, 0, 720),
+        win: () => {
+          tone(523.25, "triangle", 0.15, 0.12, 0);
+          tone(659.25, "triangle", 0.15, 0.12, 0.1);
+          tone(783.99, "triangle", 0.18, 0.12, 0.2);
+          tone(1046.5, "triangle", 0.32, 0.14, 0.3);
+        },
+        lose: () => {
+          tone(330, "sawtooth", 0.22, 0.1, 0, 220);
+          tone(200, "sawtooth", 0.32, 0.1, 0.18, 120);
+        }
+      };
+    })();
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("bot-toast");
+      el.textContent = msg;
+      el.classList.toggle("error", Boolean(isError));
+      el.classList.add("show");
+      if (isError && navigator.vibrate) {
+        try { navigator.vibrate(80); } catch (_) {}
+      }
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    // Все скины и актуальные названия файлов на GitHub
+    const FILE_MAP = {
+      "Alienbeam": "Alienbeam.webp", "Amerilaser": "Amerilaser.webp", "Australis": "Australis.webp",
+      "Bat": "Bat.webp", "Batwing": "Batwing.webp", "Battleaxe": "BattleAxe.webp",
+      "Battleaxe II": "BattleAxe2.webp", "Bauble": "Bauble.webp", "Beachy": "Beachy.webp",
+      "Bioblade": "Bioblade.webp", "Blaster": "Blaster.webp", "Blizzard": "Blizzard.webp",
+      "Bloom": "Bloom.webp", "Blossom": "Blossom.webp", "Blue Seer": "BlueSeer.webp",
+      "Boneblade": "Boneblade.webp", "Borealis": "Borealis.webp", "Candleflame": "Candleflame.webp",
+      "Candy": "Candy.webp", "Celestial": "Celestial.webp", "Chill": "Chill.webp",
+      "Chroma Seer": "Chromaseer.webp", "Clockwork": "Clockwork.webp", "Constellation": "Constellation.webp",
+      "Cookieblade": "Cookieblade.webp", "Cookiecane": "Cookiecane.webp", "Darkbringer": "Darkbringer.webp",
+      "Darkshot": "Darkshot.webp", "Darksword": "Darksword.webp", "Deathshard": "Deathshard.webp",
+      "Eggblade": "Eggblade.webp", "Elderwood Blade": "ElderwoodBlade.webp",
+      "Elderwood Revolver": "ElderwoodRevolver.webp", "Elderwood Scythe": "ElderwoodScythe.webp",
+      "Emberbow": "Emberbow.webp", "Embersickle": "Embersickle.webp", "Emberscythe": "Emberscythe.webp",
+      "Eternal": "Eternal.webp", "Eternal II": "Eternal2.webp", "Eternal III": "Eternal3.webp",
+      "Eternal IV": "Eternal4.webp", "Eternalcane": "Eternalcane.webp", "Evergreen": "Evergreen.webp",
+      "Evergun": "Evergun.webp", "Fang": "Fang.webp", "Flames": "Flames.webp",
+      "Flora": "Flora.webp", "Flowerwood": "Flowerwood.webp", "Flowerwood Gun": "FlowerwoodGun.webp",
+      "Frostbite": "Frostbite.webp", "Frostsaber": "Frostsaber.webp", "Gemstone": "Gemstone.webp",
+      "Ghostblade": "Ghostblade.webp", "Ginger Luger": "GingerLuger.webp", "Gingerblade": "Gingerblade.webp",
+      "Gingermint": "Gingermint.webp", "Green Luger": "LugerGreen.webp", "Hallow's Blade": "HallowBlade.webp",
+      "Hallow's Edge": "HallowEdge.webp", "Hallowgun": "Hallowgun.webp", "Hallowscythe": "Hallowscythe.webp",
+      "Handsaw": "Handsaw.webp", "Harvester": "Harvester.webp", "Heart Wand": "HeartWand.webp",
+      "Heartblade": "HeartBlade.webp", "Heat": "Heat.webp", "Ice Dragon": "IceDragon.webp",
+      "Ice Shard": "IceShard.webp", "Icebeam": "Icebeam.webp", "Iceblaster": "Iceblaster.webp",
+      "Icebreaker": "Icebreaker.webp", "Icecream": "Icecream.webp", "Iceflake": "Iceflake.webp",
+      "Icepiercer": "Icepiercer.webp", "Icewing": "Icewing.webp", "Immortal": "Immortal.webp",
+      "Jinglegun": "Jinglegun.webp", "Laser": "Laser.webp", "Lightbringer": "Lightbringer.webp",
+      "Logchopper": "Logchopper.webp", "Luger": "Luger.webp", "Lugercane": "LugerCane.webp",
+      "Makeshift": "Makeshift.webp", "Minty": "Minty.webp", "Mortal": "Mortal.webp",
+      "Nebula": "Nebula.webp", "Nightblade": "NightBlade.webp", "Ocean": "Ocean.webp",
+      "Old Glory": "OldGlory.webp", "Orange Seer": "OrangeSeer.webp", "Ornament": "Ornament.webp",
+      "Pearl": "Pearl.webp", "Pearlshine": "Pearlshine.webp", "Peppermint": "Peppermint.webp",
+      "Phantom": "Phantom.webp", "Pixel": "Pixel.webp", "Plasmabeam": "Plasmabeam.webp",
+      "Plasmablade": "Plasmablade.webp", "Prismatic": "Prismatic.webp", "Pumpking": "Pumpking.webp",
+      "Purple Seer": "Purpleseer.webp", "Rainbow": "Rainbow.webp", "Rainbow Gun": "RainbowGun.webp",
+      "Raygun": "Raygun.webp", "Red Luger": "RedLuger.webp", "Red Seer": "RedSeer.webp",
+      "Sakura": "Sakura.webp", "Sands": "Sands.webp", "Saw": "Saw.webp",
+      "Seer": "Seer.webp", "Shark": "Shark.webp", "Show Dagger": "SnowDagger.webp",
+      "Showstorm": "Snowstorm.webp", "Slasher": "Slasher.webp", "Snowcannon": "Snowcannon.webp",
+      "Snowflake": "Snowflake.webp", "Soul": "SoulGun.webp", "Spectre": "Spectre.webp",
+      "Spider": "Spider.webp", "Spirit": "Spirit.webp", "Sugar": "Sugar.webp",
+      "Sunrise": "Sunrise.webp", "Sunset": "Sunset.webp", "Sweet": "Sweet.webp",
+      "Swirly Axe": "SwirlyAxe.webp", "Swirly Blade": "SwirlyBlade.webp", "Swirly Gun": "SwirlyGun.webp",
+      "Tides": "Tides.webp", "Traveler's Axe": "TravelersAxe.webp", "Traveler's Gun": "TravelersGun.webp",
+      "Treat": "Treat.webp", "Turkey": "Turkey.webp", "Vampire's Axe": "VampiresAxe.webp",
+      "Vampire's Edge": "VampiresEdge.webp", "Vampire's Gun": "VampiresGun.webp", "Virtual": "Virtual.webp",
+      "Watergun": "Watergun.webp", "Waves": "Waves.webp", "Winter's Edge": "WintersEdge.webp",
+      "Xenoknife": "Xenoknife.webp", "Xenoshot": "Xenoshot.webp", "Xmas": "Xmas.webp",
+      "Yellow Seer": "YellowSeer.webp"
+    };
+
+    const PRICE_MAP = {
+      "Orange Seer": 1, "Yellow Seer": 2, "Cookieblade": 3, "Seer": 3, "Red Seer": 4, "Peppermint": 4,
+      "Purple Seer": 5, "Flames": 5, "Snowflake": 5, "Winter's Edge": 5, "Eggblade": 5, "Blue Seer": 6,
+      "Frostbite": 7, "Ghostblade": 7, "Ice Dragon": 7, "Ice Shard": 7, "Prismatic": 7, "Pumpking": 7,
+      "Saw": 7, "Xmas": 7, "Boneblade": 7, "Eternal": 7, "Eternal II": 7, "Heat": 7,
+      "Bioblade": 8, "Eternal III": 8, "Eternal IV": 8, "Hallow's Blade": 8, "Hallow's Edge": 8, "Handsaw": 8,
+      "Chill": 10, "Clockwork": 10, "Fang": 10, "Frostsaber": 10, "Spider": 10, "Tides": 10, "Swirly Blade": 10,
+      "Battleaxe": 12, "Gingermint": 12, "Cookiecane": 13, "Lugercane": 13, "Minty": 13, "Nebula": 13,
+      "Virtual": 13, "Deathshard": 13, "Gingerblade": 13, "Jinglegun": 13, "Icewing": 13,
+      "Eternalcane": 15, "Gemstone": 15, "Iceflake": 15, "Old Glory": 15, "Plasmablade": 15, "Slasher": 15,
+      "Vampire's Edge": 14, "Shark": 17, "Battleaxe II": 17, "Blaster": 17, "Ginger Luger": 17, "Pixel": 17,
+      "Logchopper": 17, "Icebeam": 18, "Plasmabeam": 18, "Swirly Gun": 18,
+      "Hallowgun": 20, "Luger": 20, "Nightblade": 20, "Chroma Seer": 20,
+      "Amerilaser": 22, "Laser": 23, "Green Luger": 23,
+      "Makeshift": 27, "Sugar": 30, "Candleflame": 30, "Elderwood Blade": 30, "Hallowscythe": 30,
+      "Elderwood Revolver": 32, "Iceblaster": 32, "Lightbringer": 32, "Phantom": 32, "Spectre": 32,
+      "Darkbringer": 34, "Red Luger": 35, "Elderwood Scythe": 35, "Swirly Axe": 35, "Batwing": 40,
+      "Sands": 65, "Beachy": 67, "Heartblade": 65, "Ornament": 65, "Icebreaker": 65,
+      "Pearl": 75, "Pearlshine": 80, "Candy": 95,
+      "Australis": 120, "Mortal": 120, "Immortal": 124, "Embersickle": 125, "Borealis": 127,
+      "Icecream": 130, "Watergun": 130, "Sweet": 150, "Treat": 155, "Bat": 160, "Show Dagger": 164,
+      "Waves": 235, "Flowerwood": 235, "Ocean": 240, "Flowerwood Gun": 240,
+      "Blizzard": 250, "Showstorm": 250, "Icepiercer": 250,
+      "Heart Wand": 340, "Harvester": 340, "Bloom": 395, "Rainbow": 400, "Xenoknife": 400,
+      "Xenoshot": 400, "Flora": 400, "Rainbow Gun": 405, "Spirit": 470, "Soul": 490,
+      "Emberbow": 525, "Emberscythe": 525, "Sunset": 650, "Sunrise": 800, "Bauble": 825, "Snowcannon": 900,
+      "Vampire's Axe": 1025, "Sakura": 1150, "Blossom": 1160, "Darksword": 1425, "Darkshot": 1450,
+      "Vampire's Gun": 1800, "Raygun": 1850, "Alienbeam": 1875, "Turkey": 1950,
+      "Celestial": 2175, "Constellation": 2550, "Evergreen": 3000, "Evergun": 3625,
+      "Traveler's Gun": 4300, "Traveler's Axe": 6700
+    };
+
+    const skinImg = (name) => FILE_MAP[name] ? `./Pictures/Skins/${FILE_MAP[name]}` : "";
+    const ALL_SKINS = Object.keys(FILE_MAP)
+      .map((name) => ({ name, price: PRICE_MAP[name] || 10 }))
+      .sort((a, b) => b.price - a.price);
+
+    function imgWithFallback(src, cls, alt = "") {
+      if (!src) return `<div class="fallback-q">?</div>`;
+      return `<img src="${src}" alt="${alt}" class="${cls}" onerror="this.outerHTML='<div class=\\'fallback-q\\'>?</div>'" />`;
+    }
+
+    // Сортировка от дорогих к дешевым
+    const sortByPriceDesc = (arr) => [...arr].sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+
+    // Вес шанса: чем дороже предмет, тем меньше шанс выпадения
+    function pickWeightedItem(items) {
+      const weights = items.map((it) => {
+        const p = Math.max(1, Number(it.price || 1));
+        return Math.max(0.25, 1000 / Math.pow(p, 1.35));
+      });
+      const totalW = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * totalW;
+      for (let i = 0; i < items.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return items[i];
+      }
+      return items[items.length - 1];
+    }
+
+    const REGULAR_CASES = [
+      {
+        id: "seer_case", name: "Seer case", price: 0, free24h: true, image: "./Pictures/Seer.png",
+        items: sortByPriceDesc([
+          { name: "Chroma Seer", price: 20, image: skinImg("Chroma Seer"), type: "skin" },
+          { name: "Blue Seer", price: 6, image: skinImg("Blue Seer"), type: "skin" },
+          { name: "Purple Seer", price: 5, image: skinImg("Purple Seer"), type: "skin" },
+          { name: "Red Seer", price: 4, image: skinImg("Red Seer"), type: "skin" },
+          { name: "Seer", price: 3, image: skinImg("Seer"), type: "skin" },
+          { name: "Yellow Seer", price: 2, image: skinImg("Yellow Seer"), type: "skin" },
+          { name: "Orange Seer", price: 1, image: skinImg("Orange Seer"), type: "skin" },
+          { name: "10", price: 10, image: "./Pictures/Coin.png", type: "coin" },
+          { name: "6", price: 6, image: "./Pictures/Coin.png", type: "coin" },
+          { name: "4", price: 4, image: "./Pictures/Coin.png", type: "coin" },
+          { name: "2", price: 2, image: "./Pictures/Coin.png", type: "coin" }
+        ])
+      },
+      {
+        id: "red_case", name: "Red Case", price: 16, image: "./Pictures/RedCase.png",
+        items: sortByPriceDesc([
+          { name: "Red Luger", price: 35, image: skinImg("Red Luger"), type: "skin" },
+          { name: "Sugar", price: 30, image: skinImg("Sugar"), type: "skin" },
+          { name: "Laser", price: 23, image: skinImg("Laser"), type: "skin" },
+          { name: "Shark", price: 17, image: skinImg("Shark"), type: "skin" },
+          { name: "Vampire's Edge", price: 14, image: skinImg("Vampire's Edge"), type: "skin" },
+          { name: "Heat", price: 7, image: skinImg("Heat"), type: "skin" },
+          { name: "Flames", price: 5, image: skinImg("Flames"), type: "skin" },
+          { name: "Red Seer", price: 4, image: skinImg("Red Seer"), type: "skin" }
+        ])
+      },
+      {
+        id: "canes_case", name: "Canes Case", price: 23, image: "./Pictures/Canes.png",
+        items: sortByPriceDesc([
+          { name: "Candy", price: 95, image: skinImg("Candy"), type: "skin" },
+          { name: "Ornament", price: 65, image: skinImg("Ornament"), type: "skin" },
+          { name: "Sugar", price: 30, image: skinImg("Sugar"), type: "skin" },
+          { name: "Eternalcane", price: 15, image: skinImg("Eternalcane"), type: "skin" },
+          { name: "Cookiecane", price: 13, image: skinImg("Cookiecane"), type: "skin" },
+          { name: "Lugercane", price: 13, image: skinImg("Lugercane"), type: "skin" },
+          { name: "Gingermint", price: 12, image: skinImg("Gingermint"), type: "skin" },
+          { name: "Swirly Blade", price: 10, image: skinImg("Swirly Blade"), type: "skin" }
+        ])
+      },
+      {
+        id: "white_case", name: "White Case", price: 299, image: "./Pictures/White.png",
+        items: sortByPriceDesc([
+          { name: "Snowcannon", price: 900, image: skinImg("Snowcannon"), type: "skin" },
+          { name: "Soul", price: 490, image: skinImg("Soul"), type: "skin" },
+          { name: "Spirit", price: 470, image: skinImg("Spirit"), type: "skin" },
+          { name: "Blizzard", price: 250, image: skinImg("Blizzard"), type: "skin" },
+          { name: "Showstorm", price: 250, image: skinImg("Showstorm"), type: "skin" },
+          { name: "Show Dagger", price: 164, image: skinImg("Show Dagger"), type: "skin" }
+        ])
+      },
+      {
+        id: "summer_case", name: "Summer Case", price: 117, image: "./Pictures/Summer.png",
+        items: sortByPriceDesc([
+          { name: "Sunrise", price: 800, image: skinImg("Sunrise"), type: "skin" },
+          { name: "Ocean", price: 240, image: skinImg("Ocean"), type: "skin" },
+          { name: "Waves", price: 235, image: skinImg("Waves"), type: "skin" },
+          { name: "Borealis", price: 127, image: skinImg("Borealis"), type: "skin" },
+          { name: "Australis", price: 120, image: skinImg("Australis"), type: "skin" },
+          { name: "Pearlshine", price: 80, image: skinImg("Pearlshine"), type: "skin" },
+          { name: "Pearl", price: 75, image: skinImg("Pearl"), type: "skin" },
+          { name: "Beachy", price: 67, image: skinImg("Beachy"), type: "skin" },
+          { name: "Sands", price: 65, image: skinImg("Sands"), type: "skin" }
+        ])
+      },
+      {
+        id: "immortal_case", name: "Immortal Case", price: 63, image: "./Pictures/Immortal.png",
+        items: sortByPriceDesc([
+          { name: "Vampire's Gun", price: 1800, image: skinImg("Vampire's Gun"), type: "skin" },
+          { name: "Immortal", price: 124, image: skinImg("Immortal"), type: "skin" },
+          { name: "Mortal", price: 120, image: skinImg("Mortal"), type: "skin" },
+          { name: "Darkbringer", price: 34, image: skinImg("Darkbringer"), type: "skin" },
+          { name: "Makeshift", price: 27, image: skinImg("Makeshift"), type: "skin" },
+          { name: "Laser", price: 23, image: skinImg("Laser"), type: "skin" },
+          { name: "Shark", price: 17, image: skinImg("Shark"), type: "skin" }
+        ])
+      },
+      {
+        id: "luger_case", name: "Luger Case", price: 16, image: "./Pictures/LugerCase.png",
+        items: sortByPriceDesc([
+          { name: "Red Luger", price: 35, image: skinImg("Red Luger"), type: "skin" },
+          { name: "Green Luger", price: 23, image: skinImg("Green Luger"), type: "skin" },
+          { name: "Luger", price: 20, image: skinImg("Luger"), type: "skin" },
+          { name: "Ginger Luger", price: 17, image: skinImg("Ginger Luger"), type: "skin" },
+          { name: "Lugercane", price: 13, image: skinImg("Lugercane"), type: "skin" }
+        ])
+      },
+      {
+        id: "xeno_case", name: "Xeno Case", price: 63, image: "./Pictures/Xeno.png",
+        items: sortByPriceDesc([
+          { name: "Xenoknife", price: 400, image: skinImg("Xenoknife"), type: "skin" },
+          { name: "Xenoshot", price: 400, image: skinImg("Xenoshot"), type: "skin" },
+          { name: "Embersickle", price: 125, image: skinImg("Embersickle"), type: "skin" },
+          { name: "Elderwood Revolver", price: 32, image: skinImg("Elderwood Revolver"), type: "skin" },
+          { name: "Candleflame", price: 30, image: skinImg("Candleflame"), type: "skin" },
+          { name: "Elderwood Blade", price: 30, image: skinImg("Elderwood Blade"), type: "skin" }
+        ])
+      },
+      {
+        id: "dark_case", name: "Dark Case", price: 16, image: "./Pictures/Dark.png",
+        items: sortByPriceDesc([
+          { name: "Darkshot", price: 1450, image: skinImg("Darkshot"), type: "skin" },
+          { name: "Darksword", price: 1425, image: skinImg("Darksword"), type: "skin" },
+          { name: "Bat", price: 160, image: skinImg("Bat"), type: "skin" },
+          { name: "Nightblade", price: 20, image: skinImg("Nightblade"), type: "skin" },
+          { name: "Battleaxe II", price: 17, image: skinImg("Battleaxe II"), type: "skin" },
+          { name: "Deathshard", price: 13, image: skinImg("Deathshard"), type: "skin" },
+          { name: "Battleaxe", price: 12, image: skinImg("Battleaxe"), type: "skin" },
+          { name: "Spider", price: 10, image: skinImg("Spider"), type: "skin" },
+          { name: "Handsaw", price: 8, image: skinImg("Handsaw"), type: "skin" }
+        ])
+      },
+      {
+        id: "flame_case", name: "Flame Case", price: 16, image: "./Pictures/Flame.png",
+        items: sortByPriceDesc([
+          { name: "Red Luger", price: 35, image: skinImg("Red Luger"), type: "skin" },
+          { name: "Darkbringer", price: 34, image: skinImg("Darkbringer"), type: "skin" },
+          { name: "Laser", price: 23, image: skinImg("Laser"), type: "skin" },
+          { name: "Shark", price: 17, image: skinImg("Shark"), type: "skin" },
+          { name: "Slasher", price: 15, image: skinImg("Slasher"), type: "skin" },
+          { name: "Fang", price: 10, image: skinImg("Fang"), type: "skin" },
+          { name: "Heat", price: 7, image: skinImg("Heat"), type: "skin" },
+          { name: "Flames", price: 5, image: skinImg("Flames"), type: "skin" }
+        ])
+      },
+      {
+        id: "australis_case", name: "Australis Case", price: 58, image: "./Pictures/Australis.png",
+        items: sortByPriceDesc([
+          { name: "Borealis", price: 127, image: skinImg("Borealis"), type: "skin" },
+          { name: "Australis", price: 120, image: skinImg("Australis"), type: "skin" },
+          { name: "Pearlshine", price: 80, image: skinImg("Pearlshine"), type: "skin" },
+          { name: "Pearl", price: 75, image: skinImg("Pearl"), type: "skin" },
+          { name: "Iceblaster", price: 32, image: skinImg("Iceblaster"), type: "skin" },
+          { name: "Phantom", price: 32, image: skinImg("Phantom"), type: "skin" },
+          { name: "Spectre", price: 32, image: skinImg("Spectre"), type: "skin" },
+          { name: "Plasmablade", price: 15, image: skinImg("Plasmablade"), type: "skin" }
+        ])
+      },
+      {
+        id: "pink_case", name: "Pink Case", price: 159, image: "./Pictures/Pink.png",
+        items: sortByPriceDesc([
+          { name: "Flora", price: 400, image: skinImg("Flora"), type: "skin" },
+          { name: "Bloom", price: 395, image: skinImg("Bloom"), type: "skin" },
+          { name: "Heart Wand", price: 340, image: skinImg("Heart Wand"), type: "skin" },
+          { name: "Treat", price: 155, image: skinImg("Treat"), type: "skin" },
+          { name: "Sweet", price: 150, image: skinImg("Sweet"), type: "skin" },
+          { name: "Icecream", price: 130, image: skinImg("Icecream"), type: "skin" },
+          { name: "Heartblade", price: 65, image: skinImg("Heartblade"), type: "skin" }
+        ])
+      },
+      {
+        id: "halloween_case", name: "Halloween Case", price: 19, image: "./Pictures/Halloween.png",
+        items: sortByPriceDesc([
+          { name: "Traveler's Axe", price: 6700, image: skinImg("Traveler's Axe"), type: "skin" },
+          { name: "Embersickle", price: 125, image: skinImg("Embersickle"), type: "skin" },
+          { name: "Bat", price: 160, image: skinImg("Bat"), type: "skin" },
+          { name: "Hallowscythe", price: 30, image: skinImg("Hallowscythe"), type: "skin" },
+          { name: "Makeshift", price: 27, image: skinImg("Makeshift"), type: "skin" },
+          { name: "Shark", price: 17, image: skinImg("Shark"), type: "skin" },
+          { name: "Vampire's Edge", price: 14, image: skinImg("Vampire's Edge"), type: "skin" },
+          { name: "Hallow's Blade", price: 8, image: skinImg("Hallow's Blade"), type: "skin" },
+          { name: "Hallow's Edge", price: 8, image: skinImg("Hallow's Edge"), type: "skin" },
+          { name: "Pumpking", price: 7, image: skinImg("Pumpking"), type: "skin" }
+        ])
+      }
+    ];
+
+    const DEPOSIT_CASES = [
+      {
+        id: "deposit_200", name: "За депозит 200", depositReq: 200, isDepositCase: true, image: "./Pictures/Deposit200.png",
+        items: sortByPriceDesc([
+          { name: "Watergun", price: 130, image: skinImg("Watergun"), type: "skin" },
+          { name: "Green Luger", price: 23, image: skinImg("Green Luger"), type: "skin" },
+          { name: "Jinglegun", price: 13, image: skinImg("Jinglegun"), type: "skin" },
+          { name: "Bioblade", price: 8, image: skinImg("Bioblade"), type: "skin" },
+          { name: "Xmas", price: 7, image: skinImg("Xmas"), type: "skin" },
+          { name: "Seer", price: 3, image: skinImg("Seer"), type: "skin" }
+        ])
+      },
+      {
+        id: "deposit_1000", name: "За депозит 1000", depositReq: 1000, isDepositCase: true, image: "./Pictures/Deposit1000.png",
+        items: sortByPriceDesc([
+          { name: "Heart Wand", price: 340, image: skinImg("Heart Wand"), type: "skin" },
+          { name: "Sweet", price: 150, image: skinImg("Sweet"), type: "skin" },
+          { name: "Heartblade", price: 65, image: skinImg("Heartblade"), type: "skin" },
+          { name: "Red Luger", price: 35, image: skinImg("Red Luger"), type: "skin" },
+          { name: "Laser", price: 23, image: skinImg("Laser"), type: "skin" },
+          { name: "Vampire's Edge", price: 14, image: skinImg("Vampire's Edge"), type: "skin" }
+        ])
+      }
+    ];
+
+    const ALL_CASES = [...REGULAR_CASES, ...DEPOSIT_CASES];
+
+    function getRefTier(refCount) {
+      const n = Number(refCount || 0);
+      if (n >= 1000) return { level: 5, pct: 13, name: "Изумруд", icon: "./Pictures/EmeraldCoin.png" };
+      if (n >= 250) return { level: 4, pct: 10, name: "Алмаз", icon: "./Pictures/DiamondCoin.png" };
+      if (n >= 75) return { level: 3, pct: 8, name: "Золотой", icon: "./Pictures/GoldenCoin.png" };
+      if (n >= 25) return { level: 2, pct: 5, name: "Серебро", icon: "./Pictures/SilverCoin.png" };
+      return { level: 1, pct: 3, name: "Бронза", icon: "./Pictures/BronzeCoin.png" };
+    }
+
+    const STORAGE_KEY = "mystery_grader_v3_state";
+
+    const state = {
+      user: {
+        telegram_id: tgApp?.initDataUnsafe?.user?.id || ADMIN_ID,
+        username: tgApp?.initDataUnsafe?.user?.username || "player",
+        first_name: tgApp?.initDataUnsafe?.user?.first_name || "",
+        last_name: tgApp?.initDataUnsafe?.user?.last_name || "",
+        avatar_url: tgApp?.initDataUnsafe?.user?.photo_url || "",
+        balance: 0,
+        total_deposited: 0,
+        daily_wagered: 0,
+        wager_window_start: null,
+        last_seer_claim: null,
+        last_bonus_claim: null,
+        last_200_deposit: null,
+        deposit_cycle_start: null,
+        deposit_cycle_amount: 0,
+        deposit_200_opened: false,
+        deposit_1000_opened: false,
+        bound_streamer_id: null,
+        bound_streamer_code: null,
+        ref_count: 0,
+        ref_earned: 0,
+        ref_debt: 0,
+        free_case_id: null,
+        free_case_uses_left: 0,
+        used_promos: [],
+        age_verified: false,
+        streamer_mode: false
+      },
+      withdrawalsOpen: true,
+      skinStock: {
+        "Watergun": 2,
+        "Sweet": 2,
+        "Heartblade": 2,
+        "Red Luger": 3,
+        "Laser": 3,
+        "Vampire's Edge": 3
+      },
+      inventory: [],
+      withdrawals: [],
+      dropsHistory: [],
+      selectedCase: REGULAR_CASES[0],
+      mult: 1,
+      turboCase: false,
+      turboUpgrade: false,
+      isSpinning: false,
+      idleAnimId: null,
+      spinTimerId: null,
+      lastDropItem: null,
+      upgradeSelectedInv: [],
+      upgradeTarget: null,
+      selectorTab: "inv",
+      depositCart: {},
+      activeDepositRef: null,
+      pendingWithdrawItem: null,
+      wdSelectedReplacements: [],
+      viewingOtherUser: null
+    };
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          user: state.user,
+          inventory: state.inventory,
+          withdrawals: state.withdrawals,
+          dropsHistory: state.dropsHistory,
+          withdrawalsOpen: state.withdrawalsOpen,
+          skinStock: state.skinStock
+        }));
+      } catch (_) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.user) state.user = { ...state.user, ...parsed.user };
+        if (Array.isArray(parsed.inventory)) state.inventory = parsed.inventory;
+        if (Array.isArray(parsed.withdrawals)) state.withdrawals = parsed.withdrawals;
+        if (Array.isArray(parsed.dropsHistory)) state.dropsHistory = parsed.dropsHistory;
+        if (typeof parsed.withdrawalsOpen === "boolean") state.withdrawalsOpen = parsed.withdrawalsOpen;
+        if (parsed.skinStock && typeof parsed.skinStock === "object") state.skinStock = parsed.skinStock;
+      } catch (_) {}
+    }
+
+    const coinBadge = (val, small = false) =>
+      `<span class="price-row ${small ? "sm" : ""}"><span class="stream-blur">${Number(val || 0)}</span><img src="./Pictures/Coin.png" class="coin-icon ${small ? "sm" : ""} stream-blur-soft" /></span>`;
+
+    function renderSlotInner(item) {
+      if (item.type === "coin") {
+        return `
+          <img src="./Pictures/Coin.png" class="slot-pic stream-blur-soft" alt="Coin" />
+          <div class="slot-name stream-blur" style="font-size:16px;font-weight:900;color:var(--gold);">${item.price}</div>
+        `;
+      }
+      return `
+        ${imgWithFallback(item.image, "slot-pic", item.name)}
+        <div class="slot-name">${item.name}</div>
+        <div style="margin-top:3px;">${coinBadge(item.price, true)}</div>
+      `;
+    }
+
+    function renderTileInner(item) {
+      if (item.type === "coin") {
+        return `
+          <img src="./Pictures/Coin.png" class="skin-pic stream-blur-soft" alt="Coin" />
+          <div class="name stream-blur" style="font-size:16px;font-weight:900;color:var(--gold);margin-top:4px;">${item.price}</div>
+        `;
+      }
+      return `
+        ${imgWithFallback(item.image, "skin-pic", item.name)}
+        <div class="name">${item.name}</div>
+        <div style="margin-top:4px;">${coinBadge(item.price, true)}</div>
+      `;
+    }
+
+    function applyStreamerModeUI() {
+      document.body.classList.toggle("streamer-mode", Boolean(state.user.streamer_mode));
+      const btn = document.getElementById("toggle-streamer-mode-btn");
+      if (btn) {
+        btn.textContent = state.user.streamer_mode ? "Вкл" : "Выкл";
+        btn.classList.toggle("success", Boolean(state.user.streamer_mode));
+      }
+    }
+
+    function updateBalanceUI() {
+      document.getElementById("ui-balance").textContent = state.user.balance;
+      document.getElementById("drawer-balance").textContent = state.user.balance;
+      const dispName = state.user.username ? `@${state.user.username}` : `ID ${state.user.telegram_id}`;
+      document.getElementById("drawer-username").textContent = dispName;
+
+      const tier = getRefTier(state.user.ref_count);
+      const tierIcon = document.getElementById("drawer-tier-icon");
+      tierIcon.src = tier.icon;
+      tierIcon.title = `${tier.name} (${tier.pct}%)`;
+
+      const avBox = document.getElementById("drawer-avatar-box");
+      if (state.user.avatar_url) {
+        avBox.innerHTML = `<img src="${state.user.avatar_url}" alt="Avatar" onerror="this.parentElement.textContent='?'" />`;
+      } else {
+        avBox.textContent = "?";
+      }
+
+      const isAdmin = Number(state.user.telegram_id) === ADMIN_ID;
+      document.getElementById("nav-admin-btn").classList.toggle("hidden", !isAdmin);
+
+      const boundEl = document.getElementById("bound-streamer-text");
+      boundEl.textContent = state.user.bound_streamer_code ? `Привязан к реф-коду: ${state.user.bound_streamer_code}` : "";
+
+      document.getElementById("ref-earned-val").textContent = Math.floor(Number(state.user.ref_earned || 0));
+      document.getElementById("ref-debt-val").textContent = Math.ceil(Number(state.user.ref_debt || 0));
+      saveLocal();
+    }
+
+    function stopIdleRoulette() {
+      if (state.idleAnimId) {
+        cancelAnimationFrame(state.idleAnimId);
+        state.idleAnimId = null;
+      }
+    }
+
+    function startIdleRoulette() {
+      stopIdleRoulette();
+      let pos = 0;
+      const speed = 0.35;
+      const loopWidth = 18 * 132;
+      function step() {
+        if (state.isSpinning || document.getElementById("view-case-detail").classList.contains("hidden")) {
+          state.idleAnimId = null;
+          return;
+        }
+        pos = (pos + speed) % loopWidth;
+        for (let i = 0; i < state.mult; i++) {
+          const track = document.getElementById(`r-track-${i}`);
+          if (track) {
+            track.style.transition = "none";
+            track.style.transform = `translate3d(-${pos}px, 0, 0)`;
+          }
+        }
+        state.idleAnimId = requestAnimationFrame(step);
+      }
+      state.idleAnimId = requestAnimationFrame(step);
+    }
+
+    function showView(viewId) {
+      stopIdleRoulette();
+      if (viewId !== "view-inventory") state.viewingOtherUser = null;
+      ["view-cases", "view-case-detail", "view-upgrader", "view-bonuses", "view-referrals", "view-settings", "view-terms", "view-inventory", "view-admin"].forEach((id) => {
+        document.getElementById(id).classList.toggle("hidden", id !== viewId);
+      });
+      setDrawer(false);
+      if (viewId === "view-case-detail") {
+        refreshCaseDetailUI();
+        renderRouletteTracks();
+        renderCaseContents(state.selectedCase);
+        startIdleRoulette();
+      }
+      if (viewId === "view-upgrader") {
+        renderUpgraderBottomGrid();
+        updateUpgradeUI();
+      }
+      if (viewId === "view-inventory") {
+        renderProfileView();
+      }
+      if (viewId === "view-admin") {
+        initAdminSelects();
+        loadAdminPromos();
+      }
+    }
+
+    function setDrawer(open) {
+      document.getElementById("drawer").classList.toggle("open", open);
+      document.getElementById("drawer-backdrop").classList.toggle("open", open);
+    }
+
+    function getDepositCycleInfo() {
+      const now = Date.now();
+      const cycleMs = 3 * 86400000;
+      let start = state.user.deposit_cycle_start ? new Date(state.user.deposit_cycle_start).getTime() : 0;
+      let amount = Number(state.user.deposit_cycle_amount || 0);
+      let opened200 = Boolean(state.user.deposit_200_opened);
+      let opened1000 = Boolean(state.user.deposit_1000_opened);
+
+      if (!start || now - start >= cycleMs) {
+        return { active: false, amount: 0, remainingMs: 0, opened200: false, opened1000: false };
+      }
+      return {
+        active: true,
+        amount,
+        remainingMs: Math.max(0, cycleMs - (now - start)),
+        opened200,
+        opened1000
+      };
+    }
+
+    function formatRemaining(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${h}ч ${m}м ${s}с`;
+    }
+
+    function renderCases() {
+      const regGrid = document.getElementById("cases-grid-regular");
+      const depGrid = document.getElementById("cases-grid-deposits");
+      regGrid.innerHTML = "";
+      depGrid.innerHTML = "";
+
+      const openCase = (c) => {
+        SoundFX.click();
+        state.selectedCase = c;
+        document.getElementById("case-last-drop-bar").classList.add("hidden");
+        showView("view-case-detail");
+      };
+
+      REGULAR_CASES.forEach((c) => {
+        const el = document.createElement("div");
+        el.className = "px-card case-card";
+        el.innerHTML = `
+          ${imgWithFallback(c.image, "case-pic", c.name)}
+          <div style="font-weight:800;font-size:14px;">${c.name}</div>
+          <div style="margin-top:6px;">
+            ${c.free24h ? `<span style="font-size:12px;font-weight:800;color:var(--gold);">Бесплатно (24ч)</span>` : coinBadge(c.price)}
+          </div>
+        `;
+        el.onclick = () => openCase(c);
+        regGrid.appendChild(el);
+      });
+
+      DEPOSIT_CASES.forEach((c) => {
+        const el = document.createElement("div");
+        el.className = "px-card case-card";
+        el.innerHTML = `
+          ${imgWithFallback(c.image, "case-pic", c.name)}
+          <div style="font-weight:800;font-size:14px;">${c.name}</div>
+          <div style="margin-top:6px;">
+            <span class="price-row sm"><span>За пополнение ${c.depositReq}</span><img src="./Pictures/Coin.png" class="coin-icon sm stream-blur-soft" /></span>
+          </div>
+        `;
+        el.onclick = () => openCase(c);
+        depGrid.appendChild(el);
+      });
+    }
+
+    function refreshCaseDetailUI() {
+      const c = state.selectedCase;
+      document.getElementById("detail-case-title").textContent = c.name;
+
+      const seerBox = document.getElementById("seer-requirements-box");
+      seerBox.classList.toggle("hidden", c.id !== "seer_case");
+
+      const depBox = document.getElementById("deposit-case-status-box");
+      const spinBtn = document.getElementById("spin-case-btn");
+
+      if (c.isDepositCase) {
+        depBox.classList.remove("hidden");
+        const cyc = getDepositCycleInfo();
+        const remCoins = Math.max(0, c.depositReq - cyc.amount);
+        const alreadyOpened = c.id === "deposit_200" ? cyc.opened200 : cyc.opened1000;
+
+        if (alreadyOpened && cyc.active) {
+          depBox.innerHTML = `Кейс уже открыт в текущем цикле. До сброса таймера: ${formatRemaining(cyc.remainingMs)}`;
+          spinBtn.textContent = "Открыто";
+        } else if (remCoins > 0) {
+          depBox.innerHTML = `Осталось пополнить: <span class="stream-blur">${remCoins}</span> <img src="./Pictures/Coin.png" class="coin-icon sm stream-blur-soft" />`;
+          spinBtn.textContent = "Открыть";
+        } else {
+          depBox.innerHTML = `Доступно открытие кейса! Таймер цикла: ${formatRemaining(cyc.remainingMs)}`;
+          spinBtn.textContent = "Открыть";
+        }
+      } else {
+        depBox.classList.add("hidden");
+        const hasFreePromoForThisCase = state.user.free_case_id === c.id && Number(state.user.free_case_uses_left || 0) > 0;
+        if (hasFreePromoForThisCase) {
+          spinBtn.textContent = "ОТКРЫТЬ БЕСПЛАТНО";
+        } else if (c.free24h) {
+          if (state.user.last_seer_claim && Date.now() - new Date(state.user.last_seer_claim).getTime() < 86400000) {
+            const left = 86400000 - (Date.now() - new Date(state.user.last_seer_claim).getTime());
+            spinBtn.textContent = `Таймер: ${formatRemaining(left)}`;
+          } else {
+            spinBtn.textContent = "Открыть";
+          }
+        } else {
+          spinBtn.textContent = "Открыть";
+        }
+      }
+    }
+
+    function renderRouletteTracks() {
+      const wrap = document.getElementById("roulette-slots-container");
+      wrap.innerHTML = "";
+      for (let i = 0; i < state.mult; i++) {
+        const track = document.createElement("div");
+        track.className = "roulette-track";
+        track.id = `r-track-${i}`;
+        for (let k = 0; k < 46; k++) {
+          const item = state.selectedCase.items[Math.floor(Math.random() * state.selectedCase.items.length)];
+          const slot = document.createElement("div");
+          slot.className = "slot-card";
+          slot.innerHTML = renderSlotInner(item);
+          track.appendChild(slot);
+        }
+        wrap.appendChild(track);
+      }
+    }
+
+    function renderCaseContents(c) {
+      const grid = document.getElementById("case-contents-grid");
+      grid.innerHTML = "";
+      sortByPriceDesc(c.items).forEach((it) => {
+        const tile = document.createElement("div");
+        tile.className = "px-card skin-tile";
+        tile.innerHTML = renderTileInner(it);
+        grid.appendChild(tile);
+      });
+    }
+
+    // Отображение профиля (своего или другого игрока из лайв-дропов)
+    function renderProfileView() {
+      const target = state.viewingOtherUser;
+      const isSelf = !target;
+
+      document.getElementById("profile-view-title").textContent = isSelf
+        ? "Профиль и инвентарь"
+        : `Игрок: ${target.username || target.telegram_id}`;
+
+      const invItems = isSelf ? state.inventory : (target.inventory || []);
+      const dropsList = isSelf ? state.dropsHistory : (target.dropsHistory || []);
+
+      // Лучший дроп за всё время с картинкой и ценой
+      const best = [...dropsList].sort((a, b) => Number(b.item_value || 0) - Number(a.item_value || 0))[0];
+      const bestImg = document.getElementById("best-drop-card-img");
+      if (best) {
+        document.getElementById("best-drop-card-name").textContent = best.item_name;
+        document.getElementById("best-drop-card-price").innerHTML = coinBadge(best.item_value);
+        if (best.item_image) {
+          bestImg.src = best.item_image;
+          bestImg.classList.remove("hidden");
+        } else {
+          bestImg.classList.add("hidden");
+        }
+      } else {
+        document.getElementById("best-drop-card-name").textContent = "Пока нет дропов";
+        document.getElementById("best-drop-card-price").innerHTML = "";
+        bestImg.classList.add("hidden");
+      }
+
+      document.getElementById("profile-tabs-row").classList.toggle("hidden", !isSelf);
+      document.getElementById("promo-box-card").classList.toggle("hidden", !isSelf);
+
+      const itemsGrid = document.getElementById("inventory-items-list");
+      const wdBox = document.getElementById("inventory-withdrawals-list");
+      const histGrid = document.getElementById("inventory-history-list");
+
+      if (!isSelf) {
+        itemsGrid.classList.remove("hidden");
+        wdBox.classList.add("hidden");
+        histGrid.classList.remove("hidden");
+      }
+
+      itemsGrid.innerHTML = "";
+      invItems.forEach((item) => {
+        const canWithdraw = Number(item.item_value) >= 50;
+        const card = document.createElement("div");
+        card.className = "px-card skin-tile";
+        card.innerHTML = `
+          ${imgWithFallback(item.item_image, "skin-pic", item.item_name)}
+          <div class="name">${item.item_name}</div>
+          <div style="margin-top:4px;">${coinBadge(item.item_value, true)}</div>
+          ${isSelf ? `
+            <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px;">
+              <button type="button" class="px-btn success sell-btn" style="padding:6px;font-size:11px;">Продать</button>
+              ${canWithdraw ? `<button type="button" class="px-btn primary wd-btn" style="padding:6px;font-size:11px;">Вывести</button>` : ""}
+            </div>
+          ` : ""}
+        `;
+        if (isSelf) {
+          card.querySelector(".sell-btn").onclick = () => sellInventoryItem(item);
+          const wdBtn = card.querySelector(".wd-btn");
+          if (wdBtn) wdBtn.onclick = () => openWithdrawModal(item);
+        }
+        itemsGrid.appendChild(card);
+      });
+
+      histGrid.innerHTML = "";
+      dropsList.slice(0, 20).forEach((d) => {
+        const card = document.createElement("div");
+        card.className = "px-card skin-tile";
+        card.innerHTML = `
+          ${imgWithFallback(d.item_image, "skin-pic", d.item_name)}
+          <div class="name">${d.item_name}</div>
+          <div style="margin-top:4px;">${coinBadge(d.item_value, true)}</div>
+        `;
+        histGrid.appendChild(card);
+      });
+
+      updateWagerStatus();
+      saveLocal();
+    }
+
+    function renderWithdrawals() {
+      const wrap = document.getElementById("inventory-withdrawals-list");
+      wrap.innerHTML = "";
+      state.withdrawals.forEach((w) => {
+        const card = document.createElement("div");
+        card.className = "px-card";
+        card.style.padding = "10px";
+        card.innerHTML = `
+          <div style="font-weight:800;font-size:13px;">${w.item_name} (${w.item_value}) — ${w.status}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">Roblox: ${w.roblox_nick} | Время: ${w.preferred_time}</div>
+          ${w.replaced_with ? `<div style="font-size:11px;color:var(--gold);margin-top:4px;">Замена: ${w.replaced_with}</div>` : ""}
+        `;
+        wrap.appendChild(card);
+      });
+    }
+
+    function updateWagerStatus() {
+      const invSum = state.inventory.reduce((s, x) => s + Number(x.item_value || 0), 0);
+      const reqWager = Math.ceil(invSum * 0.25);
+      document.getElementById("wager-status-text").textContent =
+        `Пополнено всего: ${state.user.total_deposited || 0} (от 50 для вывода) | Отыграно за 24ч: ${state.user.daily_wagered || 0}/${reqWager}`;
+    }
+
+    function triggerMegaDropEffects() {
+      SoundFX.megaDrop();
+      document.body.classList.remove("screen-shake-heavy");
+      void document.body.offsetWidth;
+      document.body.classList.add("screen-shake-heavy");
+      const burst = document.getElementById("rare-bg-burst");
+      burst.classList.add("active");
+      setTimeout(() => burst.classList.remove("active"), 2100);
+    }
+
+    // Списание с баланса реферера/стримера при сильном плюсе игрока (на 22%+ больше депозита за день)
+    async function settleStreamerProfitShare(netProfit) {
+      if (!state.user.bound_streamer_id || netProfit <= 0) return;
+      const streamerId = Number(state.user.bound_streamer_id);
+      if (streamerId === Number(state.user.telegram_id)) return;
+      const deduct = Math.round(netProfit * 0.15 * 100) / 100;
+      if (deduct <= 0) return;
+
+      if (streamerId === Number(state.user.telegram_id)) return;
+      if (db) {
+        try {
+          const { data: stUser } = await db.from("users").select("balance, ref_debt").eq("telegram_id", streamerId).single();
+          if (stUser) {
+            let bal = Number(stUser.balance || 0);
+            let debt = Number(stUser.ref_debt || 0);
+            if (bal >= deduct) {
+              bal = Math.round((bal - deduct) * 100) / 100;
+            } else {
+              const rem = Math.round((deduct - bal) * 100) / 100;
+              bal = 0;
+              debt = Math.round((debt + rem) * 100) / 100;
+            }
+            await db.from("users").update({ balance: bal, ref_debt: debt }).eq("telegram_id", streamerId);
+          }
+        } catch (_) {}
+      }
+    }
+
+    async function trackWager(amount) {
+      const invSum = state.inventory.reduce((s, x) => s + Number(x.item_value || 0), 0);
+      const totalCapital = Number(state.user.balance || 0) + invSum;
+      if (!state.user.wager_window_start) {
+        if (totalCapital < 20) return;
+        state.user.wager_window_start = new Date().toISOString();
+        state.user.daily_wagered = 0;
+      } else {
+        const elapsed = Date.now() - new Date(state.user.wager_window_start).getTime();
+        if (elapsed >= 86400000) {
+          if (totalCapital >= 20) {
+            state.user.wager_window_start = new Date().toISOString();
+            state.user.daily_wagered = Number(amount || 0);
+          } else {
+            state.user.wager_window_start = null;
+            state.user.daily_wagered = 0;
+          }
+        } else {
+          state.user.daily_wagered = Number(state.user.daily_wagered || 0) + Number(amount || 0);
+        }
+      }
+      updateWagerStatus();
+      saveLocal();
+      if (db) {
+        await db.from("users").update({
+          wager_window_start: state.user.wager_window_start,
+          daily_wagered: state.user.daily_wagered
+        }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+      }
+    }
+
+    function finishSpinWithWinners(winners, totalCost, usedFreePromo) {
+      if (state.spinTimerId) {
+        clearTimeout(state.spinTimerId);
+        state.spinTimerId = null;
+      }
+      const c = state.selectedCase;
+      const winIndex = 34;
+      const slotWidth = 132;
+      let has5xRare = false;
+      let wonTotalValue = 0;
+
+      for (let i = 0; i < state.mult; i++) {
+        const track = document.getElementById(`r-track-${i}`);
+        const w = winners[i];
+        wonTotalValue += Number(w.price || 0);
+        if (!c.free24h && c.price > 0 && Number(w.price || 0) >= c.price * 5) has5xRare = true;
+
+        if (track && track.children[winIndex]) {
+          track.children[winIndex].innerHTML = renderSlotInner(w);
+          const centerOffset = winIndex * slotWidth - (track.parentElement.clientWidth / 2 - 62);
+          track.style.transition = "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)";
+          track.style.transform = `translate3d(-${Math.max(0, centerOffset)}px, 0, 0)`;
+          track.children[winIndex].classList.add("winner-glow");
+        }
+
+        if (w.type === "coin") {
+          state.user.balance += Number(w.price);
+        } else {
+          const newItem = {
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+            user_id: state.user.telegram_id,
+            item_name: w.name,
+            item_value: w.price,
+            item_image: w.image,
+            status: "in_inventory"
+          };
+          state.inventory.unshift(newItem);
+          state.lastDropItem = newItem;
+          if (db) db.from("inventory").insert(newItem).catch(() => {});
+        }
+
+        const dropEntry = {
+          user_id: state.user.telegram_id,
+          username: state.user.username || "Player",
+          avatar_url: state.user.avatar_url || "",
+          ref_count: state.user.ref_count || 0,
+          item_name: w.type === "coin" ? `${w.price} монет` : w.name,
+          item_value: w.price,
+          item_image: w.image,
+          source: "case",
+          created_at: new Date().toISOString()
+        };
+        state.dropsHistory.unshift(dropEntry);
+        if (db) db.from("drops_history").insert(dropEntry).catch(() => {});
+      }
+
+      if (usedFreePromo) {
+        state.user.free_case_uses_left = Math.max(0, Number(state.user.free_case_uses_left || 0) - 1);
+        if (state.user.free_case_uses_left === 0) state.user.free_case_id = null;
+      }
+
+      const depBasis = Math.max(1, Number(state.user.deposit_cycle_amount || totalCost || 1));
+      if (wonTotalValue > depBasis * 1.22) {
+        settleStreamerProfitShare(wonTotalValue - depBasis);
+      }
+
+      // Показываем выпавший предмет с кнопкой продать (без всплывающих окон)
+      const lastNonCoin = [...winners].reverse().find((x) => x.type !== "coin") || winners[winners.length - 1];
+      const dropBar = document.getElementById("case-last-drop-bar");
+      dropBar.classList.remove("hidden");
+      document.getElementById("case-drop-img").src = lastNonCoin.image || "./Pictures/Coin.png";
+      document.getElementById("case-drop-title").textContent = lastNonCoin.type === "coin" ? `${lastNonCoin.price} монет` : `${lastNonCoin.name} (${lastNonCoin.price})`;
+      const sellBtn = document.getElementById("case-drop-sell-btn");
+      if (lastNonCoin.type !== "coin" && state.lastDropItem) {
+        sellBtn.classList.remove("hidden");
+        sellBtn.innerHTML = `продать ${coinBadge(lastNonCoin.price, true)}`;
+        sellBtn.onclick = () => {
+          SoundFX.click();
+          sellInventoryItem(state.lastDropItem);
+          dropBar.classList.add("hidden");
+        };
+      } else {
+        sellBtn.classList.add("hidden");
+      }
+
+      if (has5xRare) {
+        triggerMegaDropEffects();
+      } else {
+        SoundFX.dropItem();
+      }
+
+      renderLiveDropsStrip();
+      updateBalanceUI();
+      updateWagerStatus();
+      refreshCaseDetailUI();
+      document.getElementById("skip-case-btn").classList.add("hidden");
+      document.getElementById("spin-case-btn").classList.remove("hidden");
+      state.isSpinning = false;
+      saveLocal();
+
+      if (db) {
+        db.from("users").update({
+          balance: state.user.balance,
+          free_case_id: state.user.free_case_id,
+          free_case_uses_left: state.user.free_case_uses_left,
+          deposit_200_opened: state.user.deposit_200_opened,
+          deposit_1000_opened: state.user.deposit_1000_opened
+        }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+      }
+    }
+
+    async function spinCase() {
+      if (state.isSpinning) return;
+      const c = state.selectedCase;
+      const hasFreePromo = state.user.free_case_id === c.id && Number(state.user.free_case_uses_left || 0) > 0;
+      const totalCost = hasFreePromo || c.free24h || c.isDepositCase ? 0 : c.price * state.mult;
+
+      // Проверка депозитных кейсов (200 / 1000)
+      if (c.isDepositCase) {
+        if (state.mult !== 1) return showToast("Депозитный кейс открывается по 1 шт.", true);
+        const cyc = getDepositCycleInfo();
+        const alreadyOpened = c.id === "deposit_200" ? cyc.opened200 : cyc.opened1000;
+        if (alreadyOpened && cyc.active) {
+          return showToast(`Уже открыто в этом цикле. Осталось: ${formatRemaining(cyc.remainingMs)}`, true);
+        }
+        if (!cyc.active || cyc.amount < c.depositReq) {
+          return showToast(`Недостаточно пополнений (нужно ${c.depositReq} за 3 дня).`, true);
+        }
+        if (c.id === "deposit_200") state.user.deposit_200_opened = true;
+        if (c.id === "deposit_1000") state.user.deposit_1000_opened = true;
+      }
+
+      // Проверка бесплатного Seer case
+      if (c.free24h && !hasFreePromo) {
+        if (state.mult !== 1) return showToast("Seer case открывается по 1 шт раз в 24ч.", true);
+        const fullName = `${state.user.first_name || ""} ${state.user.last_name || ""}`;
+        if (!fullName.includes(BOT_USERNAME_TAG)) {
+          return showToast("Тег не найден", true);
+        }
+        if (state.user.last_seer_claim && Date.now() - new Date(state.user.last_seer_claim).getTime() < 86400000) {
+          return showToast("Seer case доступен раз в 24 часа.", true);
+        }
+      } else if (!hasFreePromo && !c.isDepositCase && state.user.balance < totalCost) {
+        return showToast("Недостаточно монет.", true);
+      }
+
+      stopIdleRoulette();
+      state.isSpinning = true;
+      document.getElementById("case-last-drop-bar").classList.add("hidden");
+      document.getElementById("spin-case-btn").classList.add("hidden");
+      document.getElementById("skip-case-btn").classList.remove("hidden");
+      renderRouletteTracks();
+      SoundFX.caseOpen();
+
+      const winners = Array.from({ length: state.mult }, () => pickWeightedItem(c.items));
+
+      if (!hasFreePromo && !c.free24h && !c.isDepositCase) {
+        state.user.balance -= totalCost;
+        updateBalanceUI();
+        await trackWager(totalCost);
+      } else if (c.free24h && !hasFreePromo) {
+        state.user.last_seer_claim = new Date().toISOString();
+      }
+
+      const durationMs = state.turboCase ? 3200 : 6200;
+      const winIndex = 34;
+      const slotWidth = 132;
+
+      for (let i = 0; i < state.mult; i++) {
+        const track = document.getElementById(`r-track-${i}`);
+        if (track && track.children[winIndex]) {
+          track.children[winIndex].innerHTML = renderSlotInner(winners[i]);
+          track.style.transition = `transform ${durationMs}ms cubic-bezier(0.11, 0.87, 0.2, 1)`;
+          const offset = winIndex * slotWidth - (track.parentElement.clientWidth / 2 - 62);
+          requestAnimationFrame(() => {
+            track.style.transform = `translate3d(-${Math.max(0, offset)}px, 0, 0)`;
+          });
+        }
+      }
+
+      document.getElementById("skip-case-btn").onclick = () => {
+        if (!state.isSpinning) return;
+        SoundFX.click();
+        finishSpinWithWinners(winners, totalCost, hasFreePromo);
+      };
+
+      state.spinTimerId = setTimeout(() => {
+        if (!state.isSpinning) return;
+        finishSpinWithWinners(winners, totalCost, hasFreePromo);
+      }, durationMs + 100);
+    }
+
+    async function sellInventoryItem(item) {
+      state.inventory = state.inventory.filter((x) => x.id !== item.id);
+      state.user.balance += Number(item.item_value || 0);
+      updateBalanceUI();
+      renderProfileView();
+      saveLocal();
+      if (db) {
+        await db.from("inventory").update({ status: "sold" }).eq("id", item.id).catch(() => {});
+        await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+      }
+    }
+
+    // Вывод с проверкой закрытых выводов и заменой отсутствующего скина на скины из наличия (до 5 шт + сдача)
+    function openWithdrawModal(item) {
+      if (!state.withdrawalsOpen) {
+        return showToast("вывод сейчас закрыт для всех, попробуй позже.", true);
+      }
+      const invSum = state.inventory.reduce((s, x) => s + Number(x.item_value || 0), 0);
+      const reqWager = Math.ceil(invSum * 0.25);
+      if ((state.user.total_deposited || 0) < 50) {
+        return showToast("Для вывода нужно пополнить минимум 50 за все время.", true);
+      }
+      if ((state.user.daily_wagered || 0) < reqWager) {
+        return showToast(`Нужно отыграть 25% инвентаря за день (${reqWager}).`, true);
+      }
+
+      state.pendingWithdrawItem = item;
+      state.wdSelectedReplacements = [];
+      document.getElementById("wd-item-info").textContent = `${item.item_name} (${item.item_value})`;
+
+      const availQty = Number(state.skinStock[item.item_name] || 0);
+      const warnEl = document.getElementById("wd-stock-warning");
+      const repBox = document.getElementById("wd-replacement-picker");
+
+      if (availQty <= 0) {
+        warnEl.classList.remove("hidden");
+        warnEl.textContent = `Скина ${item.item_name} нет в наличии. Выберите до 5 доступных скинов на замену:`;
+        repBox.classList.remove("hidden");
+        renderWdReplacementGrid(Number(item.item_value || 0));
+      } else {
+        warnEl.classList.add("hidden");
+        repBox.classList.add("hidden");
+      }
+
+      document.getElementById("withdraw-modal").classList.add("open");
+    }
+
+    function renderWdReplacementGrid(targetValue) {
+      const grid = document.getElementById("wd-rep-grid");
+      grid.innerHTML = "";
+      const availableSkins = ALL_SKINS.filter((s) => s.price >= 50 && Number(state.skinStock[s.name] || 0) > 0);
+
+      availableSkins.forEach((s) => {
+        const picked = state.wdSelectedReplacements.some((x) => x.uid === s.name);
+        const tile = document.createElement("div");
+        tile.className = `px-card skin-tile selectable-tile ${picked ? "selected" : ""}`;
+        tile.innerHTML = `
+          ${imgWithFallback(skinImg(s.name), "skin-pic", s.name)}
+          <div class="name">${s.name}</div>
+          <div style="margin-top:3px;">${coinBadge(s.price, true)}</div>
+          <div style="font-size:10px;color:var(--muted);">В наличии: ${state.skinStock[s.name]}</div>
+        `;
+        tile.onclick = () => {
+          SoundFX.click();
+          if (picked) {
+            state.wdSelectedReplacements = state.wdSelectedReplacements.filter((x) => x.uid !== s.name);
+          } else {
+            if (state.wdSelectedReplacements.length >= 5) return showToast("Максимум 5 скинов для замены.", true);
+            const curSum = state.wdSelectedReplacements.reduce((a, b) => a + b.price, 0);
+            if (curSum + s.price > targetValue) return showToast("Сумма выбранных скинов превышает стоимость предмета.", true);
+            state.wdSelectedReplacements.push({ uid: s.name, name: s.name, price: s.price });
+          }
+          renderWdReplacementGrid(targetValue);
+          updateWdRepSummary(targetValue);
+        };
+        grid.appendChild(tile);
+      });
+      updateWdRepSummary(targetValue);
+    }
+
+    function updateWdRepSummary(targetValue) {
+      const sum = state.wdSelectedReplacements.reduce((a, b) => a + b.price, 0);
+      const change = Math.max(0, targetValue - sum);
+      document.getElementById("wd-rep-summary").textContent =
+        `Выбрано: ${state.wdSelectedReplacements.length}/5 | Сумма: ${sum} | Сдача на баланс: +${change}`;
+    }
+
+    // Пополнение: только скины от 50 монет
+    function openDepositModal() {
+      state.depositCart = {};
+      state.activeDepositRef = null;
+      document.getElementById("dep-ref-code-input").value = "";
+      document.getElementById("dep-ref-status").textContent = "";
+      renderDepositCatalog();
+      updateDepositCalc();
+      updateStarsCalc();
+      document.getElementById("deposit-modal").classList.add("open");
+    }
+
+    function renderDepositCatalog() {
+      const box = document.getElementById("dep-skins-catalog");
+      box.innerHTML = "";
+      const refBonus = state.activeDepositRef ? Number(state.activeDepositRef.bonus_percent || 0) : 0;
+      const mult = 1.1 + refBonus / 100;
+
+      ALL_SKINS.filter((s) => s.price >= 50).forEach((s) => {
+        const qty = state.depositCart[s.name] || 0;
+        const boostPrice = Math.round(s.price * mult);
+        const tile = document.createElement("div");
+        tile.className = "px-card skin-tile";
+        tile.innerHTML = `
+          ${imgWithFallback(skinImg(s.name), "skin-pic", s.name)}
+          <div class="name">${s.name}</div>
+          <div style="margin-top:4px;">${coinBadge(boostPrice, true)}</div>
+          <div style="display:flex;justify-content:center;align-items:center;gap:6px;margin-top:6px;">
+            <button type="button" class="px-btn dec-s" style="padding:2px 8px;">-</button>
+            <span style="font-weight:800;" class="stream-blur">${qty}</span>
+            <button type="button" class="px-btn inc-s" style="padding:2px 8px;">+</button>
+          </div>
+        `;
+        tile.querySelector(".dec-s").onclick = () => {
+          SoundFX.click();
+          if ((state.depositCart[s.name] || 0) > 0) {
+            state.depositCart[s.name] -= 1;
+            if (state.depositCart[s.name] === 0) delete state.depositCart[s.name];
+            renderDepositCatalog();
+            updateDepositCalc();
+          }
+        };
+        tile.querySelector(".inc-s").onclick = () => {
+          SoundFX.click();
+          const totalItems = Object.values(state.depositCart).reduce((a, b) => a + b, 0);
+          if (totalItems >= 4) return showToast("Максимум 4 предмета.", true);
+          state.depositCart[s.name] = (state.depositCart[s.name] || 0) + 1;
+          renderDepositCatalog();
+          updateDepositCalc();
+        };
+        box.appendChild(tile);
+      });
+    }
+
+    function updateDepositCalc() {
+      const count = Object.values(state.depositCart).reduce((a, b) => a + b, 0);
+      const refBonus = state.activeDepositRef ? Number(state.activeDepositRef.bonus_percent || 0) : 0;
+      const mult = 1.1 + refBonus / 100;
+      let sum = 0;
+      for (const [name, qty] of Object.entries(state.depositCart)) {
+        const sk = ALL_SKINS.find((x) => x.name === name);
+        if (sk) sum += Math.round(sk.price * mult) * qty;
+      }
+      document.getElementById("dep-selected-count").textContent = count;
+      document.getElementById("dep-total-coins").textContent = sum;
+    }
+
+    function updateStarsCalc() {
+      const st = Math.max(10, Number(document.getElementById("stars-amount-input").value || 10));
+      const refBonus = state.activeDepositRef ? Number(state.activeDepositRef.bonus_percent || 0) : 0;
+      const coins = Math.round(st * 1.3 * (1 + refBonus / 100));
+      document.getElementById("stars-calc-text").textContent = refBonus > 0
+        ? `К зачислению: ${coins} (+${refBonus}% по реф. промокоду)`
+        : `К зачислению: ${coins}`;
+      document.getElementById("create-stars-invoice-btn").textContent =
+        `Оплатить пополнение ${coins} за ${st} telegram stars`;
+    }
+
+    // Привязка к рефералу/стримеру и начисление % с пополнений
+    async function bindUserToStreamer(streamerId, code) {
+      if (!streamerId || Number(streamerId) === Number(state.user.telegram_id)) return;
+      state.user.bound_streamer_id = Number(streamerId);
+      state.user.bound_streamer_code = code;
+      updateBalanceUI();
+      if (db) {
+        await db.from("users").update({
+          bound_streamer_id: state.user.bound_streamer_id,
+          bound_streamer_code: state.user.bound_streamer_code
+        }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+      }
+    }
+
+    async function creditReferralOnDeposit(depositedCoins) {
+      if (!state.user.bound_streamer_id || depositedCoins <= 0) return;
+      const streamerId = Number(state.user.bound_streamer_id);
+      if (streamerId === Number(state.user.telegram_id)) return;
+
+      if (db) {
+        try {
+          const { data: stUser } = await db.from("users").select("*").eq("telegram_id", streamerId).single();
+          if (!stUser) return;
+          const tier = getRefTier(stUser.ref_count || 0);
+          const commission = Math.round(depositedCoins * (tier.pct / 100) * 100) / 100;
+          let debt = Number(stUser.ref_debt || 0);
+          let earned = Number(stUser.ref_earned || 0);
+
+          if (debt > 0) {
+            if (commission >= debt) {
+              const rem = Math.round((commission - debt) * 100) / 100;
+              debt = 0;
+              earned = Math.round((earned + rem) * 100) / 100;
+            } else {
+              debt = Math.round((debt - commission) * 100) / 100;
+            }
+          } else {
+            earned = Math.round((earned + commission) * 100) / 100;
+          }
+
+          await db.from("users").update({ ref_debt: debt, ref_earned: earned }).eq("telegram_id", streamerId);
+        } catch (_) {}
+      }
+    }
+
+    async function applyDepositCredit(coins) {
+      const now = Date.now();
+      const cycleMs = 3 * 86400000;
+      const start = state.user.deposit_cycle_start ? new Date(state.user.deposit_cycle_start).getTime() : 0;
+
+      if (!start || now - start >= cycleMs) {
+        state.user.deposit_cycle_start = new Date().toISOString();
+        state.user.deposit_cycle_amount = Number(coins);
+        state.user.deposit_200_opened = false;
+        state.user.deposit_1000_opened = false;
+      } else {
+        state.user.deposit_cycle_amount = Number(state.user.deposit_cycle_amount || 0) + Number(coins);
+      }
+
+      if (coins >= 200) state.user.last_200_deposit = new Date().toISOString();
+      state.user.total_deposited = Number(state.user.total_deposited || 0) + Number(coins);
+      state.user.balance = Number(state.user.balance || 0) + Number(coins);
+
+      await creditReferralOnDeposit(coins);
+      updateBalanceUI();
+      updateWagerStatus();
+      saveLocal();
+
+      if (db) {
+        await db.from("users").update({
+          balance: state.user.balance,
+          total_deposited: state.user.total_deposited,
+          last_200_deposit: state.user.last_200_deposit,
+          deposit_cycle_start: state.user.deposit_cycle_start,
+          deposit_cycle_amount: state.user.deposit_cycle_amount,
+          deposit_200_opened: state.user.deposit_200_opened,
+          deposit_1000_opened: state.user.deposit_1000_opened
+        }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+      }
+    }
+
+    // Апгрейдер: выбор внизу без всплывающих окон
+    function renderUpgraderBottomGrid() {
+      const grid = document.getElementById("upgrader-bottom-grid");
+      grid.innerHTML = "";
+      document.getElementById("selector-tab-inv").classList.toggle("primary", state.selectorTab === "inv");
+      document.getElementById("selector-tab-targets").classList.toggle("primary", state.selectorTab === "targets");
+
+      if (state.selectorTab === "inv") {
+        state.inventory.forEach((item) => {
+          const picked = state.upgradeSelectedInv.some((x) => x.id === item.id);
+          const tile = document.createElement("div");
+          tile.className = `px-card skin-tile selectable-tile ${picked ? "selected" : ""}`;
+          tile.innerHTML = `
+            ${imgWithFallback(item.item_image, "skin-pic", item.item_name)}
+            <div class="name">${item.item_name}</div>
+            <div style="margin-top:4px;">${coinBadge(item.item_value, true)}</div>
+          `;
+          tile.onclick = () => {
+            SoundFX.click();
+            if (picked) {
+              state.upgradeSelectedInv = state.upgradeSelectedInv.filter((x) => x.id !== item.id);
+            } else {
+              if (state.upgradeSelectedInv.length >= 6) return showToast("Максимум 6 предметов.", true);
+              state.upgradeSelectedInv.push(item);
+            }
+            renderUpgraderBottomGrid();
+            updateUpgradeUI();
+          };
+          grid.appendChild(tile);
+        });
+      } else {
+        ALL_SKINS.forEach((sk) => {
+          const picked = state.upgradeTarget && state.upgradeTarget.name === sk.name;
+          const tile = document.createElement("div");
+          tile.className = `px-card skin-tile selectable-tile ${picked ? "selected" : ""}`;
+          tile.innerHTML = `
+            ${imgWithFallback(skinImg(sk.name), "skin-pic", sk.name)}
+            <div class="name">${sk.name}</div>
+            <div style="margin-top:4px;">${coinBadge(sk.price, true)}</div>
+          `;
+          tile.onclick = () => {
+            SoundFX.click();
+            state.upgradeTarget = picked ? null : sk;
+            renderUpgraderBottomGrid();
+            updateUpgradeUI();
+          };
+          grid.appendChild(tile);
+        });
+      }
+    }
+
+    function calcUpgradeChance() {
+      if (!state.upgradeTarget || state.upgradeSelectedInv.length === 0) return 0;
+      const sumInv = state.upgradeSelectedInv.reduce((a, b) => a + Number(b.item_value || 0), 0);
+      const targetPrice = Number(state.upgradeTarget.price || 1);
+      const raw = (sumInv / targetPrice) * 90;
+      if (raw > 75) return -1;
+      return Math.max(1, Math.min(75, Math.round(raw * 10) / 10));
+    }
+
+    function updateUpgradeUI() {
+      document.getElementById("selected-inv-list").innerHTML = state.upgradeSelectedInv.length
+        ? state.upgradeSelectedInv.map((x) => `${x.item_name} (${x.item_value})`).join("<br>")
+        : "Тапайте предметы внизу";
+
+      document.getElementById("selected-target-box").innerHTML = state.upgradeTarget
+        ? `<div style="font-weight:800;color:var(--gold);">${state.upgradeTarget.name} (${state.upgradeTarget.price})</div>`
+        : "Не выбрана";
+
+      const ch = calcUpgradeChance();
+      const chText = document.getElementById("upgrade-chance-text");
+      const outLabel = document.getElementById("upgrade-outcome-label");
+      const dial = document.getElementById("upgrader-dial");
+
+      if (ch === -1) {
+        chText.textContent = ">75%";
+        chText.style.color = "#ef4444";
+        outLabel.textContent = "ЦЕЛЬ ДОРОЖЕ";
+        dial.style.setProperty("--win-deg", "0deg");
+      } else {
+        chText.textContent = `${ch}%`;
+        chText.style.color = ch >= 50 ? "#22c55e" : "#f59e0b";
+        outLabel.textContent = ch >= 50 ? "ВЫСОКИЙ ШАНС" : "МАКС. 75%";
+        dial.style.setProperty("--win-deg", `${(ch / 100) * 360}deg`);
+        dial.style.setProperty("--dial-color", ch >= 50 ? "#22c55e" : "#f59e0b");
+      }
+    }
+
+    // Лайв-дропы: при тапе на игрока открывается его профиль с историей и инвентарем
+    function renderLiveDropsStrip() {
+      const strip = document.getElementById("live-drops-strip");
+      if (!state.dropsHistory.length) {
+        strip.innerHTML = `<div style="font-size:12px; color:var(--muted); font-weight:700; width:100%; text-align:center;">Лента дропов пуста</div>`;
+        return;
+      }
+      strip.innerHTML = "";
+      state.dropsHistory.slice(0, 20).forEach((d) => {
+        const card = document.createElement("div");
+        card.className = "px-card live-item";
+        card.innerHTML = `
+          ${imgWithFallback(d.item_image, "skin-pic", d.item_name)}
+          <div style="font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${d.item_name}</div>
+          <div style="margin-top:3px;">${coinBadge(d.item_value, true)}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${d.username || "Player"}</div>
+        `;
+        card.onclick = async () => {
+          SoundFX.click();
+          if (Number(d.user_id) === Number(state.user.telegram_id)) {
+            state.viewingOtherUser = null;
+            showView("view-inventory");
+            return;
+          }
+          let otherInv = [];
+          let otherDrops = state.dropsHistory.filter((x) => Number(x.user_id) === Number(d.user_id));
+          if (db) {
+            const { data: invData } = await db.from("inventory").select("*").eq("user_id", d.user_id).eq("status", "in_inventory").catch(() => ({ data: [] }));
+            if (invData) otherInv = invData;
+          }
+          state.viewingOtherUser = {
+            telegram_id: d.user_id,
+            username: d.username || `ID ${d.user_id}`,
+            inventory: otherInv,
+            dropsHistory: otherDrops
+          };
+          showView("view-inventory");
+        };
+        strip.appendChild(card);
+      });
+    }
+
+    // Админ-функции
+    function initAdminSelects() {
+      const caseSel = document.getElementById("adm-case-promo-select");
+      caseSel.innerHTML = ALL_CASES.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+
+      const stockSel = document.getElementById("adm-stock-skin-select");
+      const eligible = ALL_SKINS.filter((s) => s.price >= 50);
+      stockSel.innerHTML = eligible.map((s) => `<option value="${s.name}">${s.name} (${s.price}) — есть: ${state.skinStock[s.name] || 0}</option>`).join("");
+      updateStockSummary();
+      updateWdAdminLabel();
+    }
+
+    function updateWdAdminLabel() {
+      document.getElementById("adm-wd-state-label").textContent = state.withdrawalsOpen ? "Статус: открыты" : "Статус: закрыты для всех";
+      const btn = document.getElementById("adm-toggle-wd-btn");
+      btn.textContent = state.withdrawalsOpen ? "закрыть выводы" : "открыть выводы";
+      btn.className = `px-btn ${state.withdrawalsOpen ? "danger" : "success"}`;
+    }
+
+    function updateStockSummary() {
+      const items = Object.entries(state.skinStock).filter(([, q]) => Number(q) > 0).map(([k, q]) => `${k} (${q})`);
+      document.getElementById("adm-stock-summary").textContent = items.length ? `В наличии: ${items.join(", ")}` : "В наличии пока пусто";
+    }
+
+    async function loadAdminPromos() {
+      if (!db || Number(state.user.telegram_id) !== ADMIN_ID) return;
+      const wrap = document.getElementById("adm-promos-list");
+      wrap.innerHTML = "Загрузка...";
+      const { data } = await db.from("promocodes").select("*").order("created_at", { ascending: false }).catch(() => ({ data: [] }));
+      wrap.innerHTML = "";
+      (data || []).forEach((p) => {
+        const row = document.createElement("div");
+        row.className = "px-card";
+        row.style.cssText = "padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px;";
+        let desc = "";
+        if (p.is_referral) {
+          desc = `РЕФКА | +${p.bonus_percent || 0}% к деп. | Стример ID: ${p.streamer_id}`;
+        } else if (p.free_case_id) {
+          const cObj = ALL_CASES.find((x) => x.id === p.free_case_id);
+          desc = `КЕЙС: ${cObj ? cObj.name : p.free_case_id} (1 шт) | Активаций: ${p.uses || 0}/${p.max_uses || "∞"}`;
+        } else {
+          desc = `МОНЕТЫ: +${p.bonus_coins || 0} | Активаций: ${p.uses || 0}/${p.max_uses || "∞"}`;
+        }
+        row.innerHTML = `
+          <div style="min-width:0;">
+            <div style="font-weight:800;font-size:13px;color:${p.is_referral ? "var(--gold)" : "var(--text)"};">${p.code}</div>
+            <div style="font-size:11px;color:var(--muted);">${desc}</div>
+          </div>
+          <button type="button" class="px-btn danger del-promo-btn" style="padding:5px 10px;font-size:11px;">Удалить</button>
+        `;
+        row.querySelector(".del-promo-btn").onclick = async () => {
+          SoundFX.click();
+          await db.from("promocodes").delete().eq("code", p.code).catch(() => {});
+          loadAdminPromos();
+        };
+        wrap.appendChild(row);
+      });
+    }
+
+    // Привязка обработчиков событий
+    document.getElementById("age-continue-btn").addEventListener("click", () => {
+      if (!document.getElementById("age-check-input").checked) {
+        return showToast("Отметьте, что вам есть 18 лет.", true);
+      }
+      SoundFX.click();
+      state.user.age_verified = true;
+      saveLocal();
+      document.getElementById("age-gate-screen").classList.add("hidden");
+    });
+
+    document.getElementById("open-drawer-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundFX.click();
+      setDrawer(true);
+    });
+    document.getElementById("drawer-backdrop").addEventListener("click", () => setDrawer(false));
+    document.getElementById("drawer-profile-btn").addEventListener("click", () => {
+      SoundFX.click();
+      state.viewingOtherUser = null;
+      showView("view-inventory");
+    });
+
+    document.querySelectorAll("[data-nav]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        SoundFX.click();
+        showView(`view-${btn.getAttribute("data-nav")}`);
+      });
+    });
+
+    document.getElementById("seer-sub-btn").addEventListener("click", () => {
+      SoundFX.click();
+      if (tgApp?.openTelegramLink) tgApp.openTelegramLink(CHANNEL_URL);
+      else window.open(CHANNEL_URL, "_blank");
+    });
+
+    document.getElementById("seer-copy-tag-btn").addEventListener("click", async () => {
+      SoundFX.click();
+      try {
+        await navigator.clipboard.writeText(BOT_USERNAME_TAG);
+      } catch (_) {}
+      showToast(`Тег ${BOT_USERNAME_TAG} скопирован`);
+    });
+
+    document.getElementById("open-deposit-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundFX.click();
+      openDepositModal();
+    });
+    document.getElementById("close-deposit-btn").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("deposit-modal").classList.remove("open");
+    });
+    document.getElementById("close-trade-queue-btn").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("trade-queue-modal").classList.remove("open");
+    });
+    document.getElementById("close-withdraw-btn").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("withdraw-modal").classList.remove("open");
+    });
+    document.getElementById("open-partner-modal-btn").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("partner-modal").classList.add("open");
+    });
+    document.getElementById("close-partner-btn").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("partner-modal").classList.remove("open");
+    });
+
+    document.getElementById("back-to-cases-btn").addEventListener("click", () => {
+      SoundFX.click();
+      showView("view-cases");
+    });
+
+    document.querySelectorAll(".mult-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (state.isSpinning) return;
+        SoundFX.click();
+        document.querySelectorAll(".mult-btn").forEach((x) => x.classList.remove("active-mode"));
+        b.classList.add("active-mode");
+        state.mult = Number(b.getAttribute("data-mult"));
+        renderRouletteTracks();
+        startIdleRoulette();
+      });
+    });
+
+    document.getElementById("turbo-case-btn").addEventListener("click", (e) => {
+      SoundFX.click();
+      state.turboCase = !state.turboCase;
+      e.currentTarget.classList.toggle("active-mode", state.turboCase);
+    });
+    document.getElementById("turbo-upgrade-btn").addEventListener("click", (e) => {
+      SoundFX.click();
+      state.turboUpgrade = !state.turboUpgrade;
+      e.currentTarget.classList.toggle("active-mode", state.turboUpgrade);
+    });
+    document.getElementById("spin-case-btn").addEventListener("click", spinCase);
+
+    document.getElementById("selector-tab-inv").addEventListener("click", () => {
+      SoundFX.click();
+      state.selectorTab = "inv";
+      renderUpgraderBottomGrid();
+    });
+    document.getElementById("selector-tab-targets").addEventListener("click", () => {
+      SoundFX.click();
+      state.selectorTab = "targets";
+      renderUpgraderBottomGrid();
+    });
+    document.getElementById("toggle-target-mode-btn").addEventListener("click", () => {
+      SoundFX.click();
+      state.selectorTab = "targets";
+      renderUpgraderBottomGrid();
+    });
+
+    document.getElementById("toggle-streamer-mode-btn").addEventListener("click", () => {
+      SoundFX.click();
+      state.user.streamer_mode = !state.user.streamer_mode;
+      applyStreamerModeUI();
+      saveLocal();
+      showToast(state.user.streamer_mode ? "Режим стримера включен" : "Режим стримера выключен");
+    });
+
+    document.getElementById("dep-tab-skins").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("dep-panel-skins").classList.remove("hidden");
+      document.getElementById("dep-panel-stars").classList.add("hidden");
+    });
+    document.getElementById("dep-tab-stars").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("dep-panel-skins").classList.add("hidden");
+      document.getElementById("dep-panel-stars").classList.remove("hidden");
+    });
+
+    document.getElementById("tab-inv-items").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("inventory-items-list").classList.remove("hidden");
+      document.getElementById("inventory-withdrawals-list").classList.add("hidden");
+      document.getElementById("inventory-history-list").classList.add("hidden");
+    });
+    document.getElementById("tab-inv-withdrawals").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("inventory-items-list").classList.add("hidden");
+      document.getElementById("inventory-withdrawals-list").classList.remove("hidden");
+      document.getElementById("inventory-history-list").classList.add("hidden");
+      renderWithdrawals();
+    });
+    document.getElementById("tab-inv-history").addEventListener("click", () => {
+      SoundFX.click();
+      document.getElementById("inventory-items-list").classList.add("hidden");
+      document.getElementById("inventory-withdrawals-list").classList.add("hidden");
+      document.getElementById("inventory-history-list").classList.remove("hidden");
+    });
+
+    document.getElementById("dep-apply-ref-btn").addEventListener("click", async () => {
+      SoundFX.click();
+      const code = document.getElementById("dep-ref-code-input").value.trim().toUpperCase();
+      if (!code) return;
+      let p = null;
+      if (db) {
+        const res = await db.from("promocodes").select("*").eq("code", code).single().catch(() => ({ data: null }));
+        p = res.data;
+      }
+      if (!p || !p.is_referral) {
+        state.activeDepositRef = null;
+        document.getElementById("dep-ref-status").style.color = "#ef4444";
+        document.getElementById("dep-ref-status").textContent = "Реферальный промокод не найден.";
+        renderDepositCatalog();
+        updateDepositCalc();
+        updateStarsCalc();
+        return;
+      }
+      state.activeDepositRef = p;
+      document.getElementById("dep-ref-status").style.color = "var(--green)";
+      document.getElementById("dep-ref-status").textContent = `Бонус +${p.bonus_percent || 0}% активен!`;
+      renderDepositCatalog();
+      updateDepositCalc();
+      updateStarsCalc();
+    });
+
+    // Промокоды (на монеты, на бесплатный кейс, либо реферальный)
+    document.getElementById("apply-promo-btn").addEventListener("click", async () => {
+      SoundFX.click();
+      const code = document.getElementById("promo-input").value.trim().toUpperCase();
+      if (!code) return showToast("Введите промокод.", true);
+
+      let p = null;
+      if (db) {
+        const res = await db.from("promocodes").select("*").eq("code", code).single().catch(() => ({ data: null }));
+        p = res.data;
+      }
+      if (!p) return showToast("Промокод не найден.", true);
+
+      if (p.is_referral) {
+        await bindUserToStreamer(p.streamer_id, p.code);
+        showToast(`Вы привязаны к реф-коду ${p.code}. Введите его при пополнении для бонуса +${p.bonus_percent || 0}%.`);
+        return;
+      }
+
+      if (p.max_uses && Number(p.uses || 0) >= Number(p.max_uses)) {
+        return showToast("Активации закончились", true);
+      }
+
+      const used = Array.isArray(state.user.used_promos) ? state.user.used_promos : [];
+      if (used.includes(code)) {
+        return showToast("Вы уже активировали этот промокод.", true);
+      }
+
+      if (p.free_case_id) {
+        state.user.free_case_id = p.free_case_id;
+        state.user.free_case_uses_left = 1;
+        state.user.used_promos = [...used, code];
+        const cObj = ALL_CASES.find((x) => x.id === p.free_case_id);
+        saveLocal();
+        if (db) {
+          await db.from("users").update({
+            free_case_id: state.user.free_case_id,
+            free_case_uses_left: state.user.free_case_uses_left,
+            used_promos: state.user.used_promos
+          }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+          await db.from("promocodes").update({ uses: Number(p.uses || 0) + 1 }).eq("code", code).catch(() => {});
+        }
+        showToast(`Промокод активирован. ${cObj ? cObj.name : "Кейс"} доступен бесплатно.`);
+        return;
+      }
+
+      const bonusCoins = Number(p.bonus_coins || 0);
+      state.user.balance = Number(state.user.balance || 0) + bonusCoins;
+      state.user.used_promos = [...used, code];
+      updateBalanceUI();
+      if (db) {
+        await db.from("users").update({
+          balance: state.user.balance,
+          used_promos: state.user.used_promos
+        }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+        await db.from("promocodes").update({ uses: Number(p.uses || 0) + 1 }).eq("code", code).catch(() => {});
+      }
+      showToast(`Промокод активирован, начислено ${bonusCoins} монет`);
+    });
+
+    // Отправка пополнения скинами + открытие окна ожидания очереди на 5 минут + сообщение админу
+    document.getElementById("submit-skin-deposit-btn").addEventListener("click", async () => {
+      SoundFX.click();
+      const nick = document.getElementById("dep-roblox-nick").value.trim();
+      const entries = Object.entries(state.depositCart);
+      const count = entries.reduce((a, [, q]) => a + q, 0);
+      const refBonus = state.activeDepositRef ? Number(state.activeDepositRef.bonus_percent || 0) : 0;
+      const mult = 1.1 + refBonus / 100;
+
+      let sum = 0;
+      const parts = [];
+      for (const [name, qty] of entries) {
+        const sk = ALL_SKINS.find((x) => x.name === name);
+        if (sk) {
+          sum += Math.round(sk.price * mult) * qty;
+          parts.push(qty > 1 ? `${name} (x${qty})` : name);
+        }
+      }
+
+      if (!nick) return showToast("Введите ник в Roblox.", true);
+      if (count < 1 || count > 4) return showToast("Выберите от 1 до 4 предметов.", true);
+      if (sum < 50) return showToast("Минимальная сумма пополнения — 50.", true);
+
+      if (state.activeDepositRef) {
+        await bindUserToStreamer(state.activeDepositRef.streamer_id, state.activeDepositRef.code);
+      }
+
+      const userLabel = state.user.username ? `@${state.user.username}` : `ID ${state.user.telegram_id}`;
+      const adminMsg = `${userLabel} хочет пополнить ${parts.join(", ")} ник в роблокс: ${nick} выдать ссылку:`;
+
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN_FOR_STARS}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: ADMIN_ID,
+          text: adminMsg
+        })
+      }).catch(() => {});
+
+      document.getElementById("deposit-modal").classList.remove("open");
+
+      // Открытие окна на 5 минут
+      const qModal = document.getElementById("trade-queue-modal");
+      const linkBox = document.getElementById("trade-server-link-box");
+      linkBox.style.opacity = "0";
+      linkBox.textContent = "Ожидание выдачи ссылки администратором...";
+      qModal.classList.add("open");
+
+      let secLeft = 300;
+      const timerBadge = document.getElementById("trade-timer-badge");
+      clearInterval(openDepositModal._timer);
+      openDepositModal._timer = setInterval(async () => {
+        secLeft -= 1;
+        const m = Math.floor(secLeft / 60);
+        const s = secLeft % 60;
+        timerBadge.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+        // Проверка ответа админа из бота (если админ ответил на сообщение со ссылкой)
+        try {
+          const updRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN_FOR_STARS}/getUpdates?limit=10`);
+          const updJson = await updRes.json();
+          if (updJson.ok && Array.isArray(updJson.result)) {
+            const replyFound = [...updJson.result].reverse().find((u) => {
+              const txt = u.message?.text || "";
+              const rep = u.message?.reply_to_message?.text || "";
+              return rep.includes(userLabel) && txt.trim().length > 0;
+            });
+            if (replyFound) {
+              linkBox.textContent = replyFound.message.text.trim();
+              linkBox.style.opacity = "1";
+            }
+          }
+        } catch (_) {}
+
+        if (secLeft <= 0) {
+          clearInterval(openDepositModal._timer);
+          qModal.classList.remove("open");
+        }
+      }, 1000);
+
+      document.getElementById("simulate-trade-complete-btn").onclick = async () => {
+        clearInterval(openDepositModal._timer);
+        qModal.classList.remove("open");
+        await applyDepositCredit(sum);
+        SoundFX.win();
+        showToast(`Начислено ${sum} монет на баланс`);
+      };
+    });
+
+    const starsInput = document.getElementById("stars-amount-input");
+    starsInput.addEventListener("input", updateStarsCalc);
+
+    document.getElementById("create-stars-invoice-btn").addEventListener("click", async () => {
+      SoundFX.click();
+      const st = Number(starsInput.value || 0);
+      if (st < 10) return showToast("Минимум 10 звезд.", true);
+      const refBonus = state.activeDepositRef ? Number(state.activeDepositRef.bonus_percent || 0) : 0;
+      const coins = Math.round(st * 1.3 * (1 + refBonus / 100));
+
+      if (state.activeDepositRef) {
+        await bindUserToStreamer(state.activeDepositRef.streamer_id, state.activeDepositRef.code);
+      }
+
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN_FOR_STARS}/createInvoiceLink`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: `Пополнение ${coins}`,
+            description: `Начисление ${coins} за ${st} Telegram Stars`,
+            payload: JSON.stringify({ coins, stars: st, user_id: state.user.telegram_id }),
+            currency: "XTR",
+            prices: [{ label: `${coins}`, amount: st }]
+          })
+        });
+        const data = await res.json();
+        if (data.ok && data.result && tgApp?.openInvoice) {
+          tgApp.openInvoice(data.result, async (status) => {
+            if (status === "paid") {
+              await applyDepositCredit(coins);
+              showToast(`Оплата прошла! Начислено ${coins} монет.`);
+            }
+          });
+        } else {
+          showToast("Счет создан.");
+        }
+      } catch (_) {
+        showToast("Не удалось создать счет.", true);
+      }
+    });
+
+    document.getElementById("confirm-withdraw-btn").addEventListener("click", async () => {
+      if (!state.pendingWithdrawItem) return;
+      SoundFX.click();
+      const nick = document.getElementById("wd-roblox-nick").value.trim();
+      const time = document.getElementById("wd-preferred-time").value.trim();
+      if (!nick || !time) return showToast("Введите ник в Roblox и удобное время.", true);
+
+      const item = state.pendingWithdrawItem;
+      const availQty = Number(state.skinStock[item.item_name] || 0);
+      let replacedSummary = "";
+
+      if (availQty > 0) {
+        state.skinStock[item.item_name] = availQty - 1;
+      } else {
+        if (!state.wdSelectedReplacements.length) {
+          return showToast("Выберите хотя бы 1 скин на замену.", true);
+        }
+        const repSum = state.wdSelectedReplacements.reduce((a, b) => a + b.price, 0);
+        const change = Math.max(0, Number(item.item_value || 0) - repSum);
+        state.wdSelectedReplacements.forEach((r) => {
+          state.skinStock[r.name] = Math.max(0, Number(state.skinStock[r.name] || 0) - 1);
+        });
+        if (change > 0) {
+          state.user.balance += change;
+        }
+        replacedSummary = state.wdSelectedReplacements.map((x) => x.name).join(", ");
+      }
+
+      state.inventory = state.inventory.filter((x) => x.id !== item.id);
+      const wdRow = {
+        user_id: state.user.telegram_id,
+        inventory_id: item.id,
+        item_name: item.item_name,
+        item_value: item.item_value,
+        roblox_nick: nick,
+        preferred_time: time,
+        replaced_with: replacedSummary,
+        status: "pending"
+      };
+      state.withdrawals.unshift(wdRow);
+      updateBalanceUI();
+      renderProfileView();
+      renderWithdrawals();
+      saveLocal();
+
+      if (db) {
+        await db.from("inventory").update({ status: "withdrawing" }).eq("id", item.id).catch(() => {});
+        await db.from("withdrawals").insert(wdRow).catch(() => {});
+      }
+
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN_FOR_STARS}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: ADMIN_ID,
+          text: `Вывод: ${state.user.username || state.user.telegram_id} | Roblox: ${nick} | ${item.item_name} (${item.item_value}) ${replacedSummary ? `[Замена: ${replacedSummary}]` : ""} | Время: ${time}`
+        })
+      }).catch(() => {});
+
+      document.getElementById("withdraw-modal").classList.remove("open");
+      state.pendingWithdrawItem = null;
+      showToast("Заявка на вывод отправлена");
+    });
+
+    // Апгрейд с плавным вращением кольца
+    document.getElementById("start-upgrade-btn").addEventListener("click", async () => {
+      const ch = calcUpgradeChance();
+      if (ch <= 0) return showToast("Выберите предметы (до 6) и цель с шансом до 75%.", true);
+
+      SoundFX.upgradeSpin();
+      const spentSum = state.upgradeSelectedInv.reduce((a, b) => a + Number(b.item_value || 0), 0);
+      const usedIds = state.upgradeSelectedInv.map((x) => x.id);
+      const target = state.upgradeTarget;
+
+      state.inventory = state.inventory.filter((x) => !usedIds.includes(x.id));
+      state.upgradeSelectedInv = [];
+      renderProfileView();
+      renderUpgraderBottomGrid();
+      updateUpgradeUI();
+      await trackWager(spentSum);
+
+      if (db) {
+        for (const id of usedIds) await db.from("inventory").update({ status: "sold" }).eq("id", id).catch(() => {});
+      }
+
+      const won = Math.random() * 100 <= ch;
+      const winDeg = (ch / 100) * 360;
+      const targetSectorAngle = won
+        ? Math.random() * Math.max(1, winDeg - 5) + 2.5
+        : winDeg + Math.random() * Math.max(1, 360 - winDeg - 5) + 2.5;
+
+      const finalRotation = 1800 + (360 - targetSectorAngle);
+      const dial = document.getElementById("upgrader-dial");
+      dial.classList.toggle("fast", state.turboUpgrade);
+      dial.style.transform = `rotate(${finalRotation}deg)`;
+
+      const waitMs = state.turboUpgrade ? 2250 : 5250;
+      setTimeout(async () => {
+        if (won && target) {
+          SoundFX.win();
+          const wonItem = {
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+            user_id: state.user.telegram_id,
+            item_name: target.name,
+            item_value: target.price,
+            item_image: skinImg(target.name),
+            status: "in_inventory"
+          };
+          state.inventory.unshift(wonItem);
+          const dropEntry = {
+            user_id: state.user.telegram_id,
+            username: state.user.username || "Player",
+            item_name: wonItem.item_name,
+            item_value: wonItem.item_value,
+            item_image: wonItem.item_image,
+            source: "upgrade",
+            created_at: new Date().toISOString()
+          };
+          state.dropsHistory.unshift(dropEntry);
+          renderProfileView();
+          renderLiveDropsStrip();
+          document.getElementById("upgrade-status-msg").style.color = "var(--green)";
+          document.getElementById("upgrade-status-msg").textContent = `Успешно: ${target.name}!`;
+          if (db) {
+            await db.from("inventory").insert(wonItem).catch(() => {});
+            await db.from("drops_history").insert(dropEntry).catch(() => {});
+          }
+        } else {
+          SoundFX.lose();
+          document.getElementById("upgrade-status-msg").style.color = "#ef4444";
+          document.getElementById("upgrade-status-msg").textContent = "Апгрейд не прошел.";
+        }
+        saveLocal();
+      }, waitMs);
+    });
+
+    // Бонус раз в 3 дня за пополнение 200+
+    document.getElementById("claim-3d-bonus-btn").addEventListener("click", async () => {
+      SoundFX.click();
+      const depDate = state.user.last_200_deposit ? new Date(state.user.last_200_deposit).getTime() : 0;
+      const now = Date.now();
+      if (!depDate || now - depDate > 3 * 86400000) {
+        return showToast("Требуется пополнение от 200 монет за последние 3 дня.", true);
+      }
+      if (state.user.last_bonus_claim && now - new Date(state.user.last_bonus_claim).getTime() < 3 * 86400000) {
+        return showToast("Бонус доступен раз в 3 дня.", true);
+      }
+      const reward = pickWeightedItem(REGULAR_CASES[1].items);
+      const newItem = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        user_id: state.user.telegram_id,
+        item_name: reward.name,
+        item_value: reward.price,
+        item_image: reward.image,
+        status: "in_inventory"
+      };
+      state.inventory.unshift(newItem);
+      state.user.last_bonus_claim = new Date().toISOString();
+      renderProfileView();
+      saveLocal();
+      if (db) {
+        await db.from("inventory").insert(newItem).catch(() => {});
+        await db.from("users").update({ last_bonus_claim: state.user.last_bonus_claim }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+      }
+      SoundFX.dropItem();
+      showToast(`Получен предмет: ${reward.name}`);
+    });
+
+    // Забрать накопленные реферальные монеты
+    document.getElementById("claim-ref-earned-btn").addEventListener("click", async () => {
+      SoundFX.click();
+      const amt = Math.floor(Number(state.user.ref_earned || 0));
+      if (amt <= 0) return showToast("Нет накопленных монет для получения.", true);
+      state.user.balance += amt;
+      state.user.ref_earned = Math.max(0, Number(state.user.ref_earned || 0) - amt);
+      updateBalanceUI();
+      if (db) {
+        await db.from("users").update({
+          balance: state.user.balance,
+          ref_earned: state.user.ref_earned
+        }).eq("telegram_id", state.user.telegram_id).catch(() => {});
+      }
+      SoundFX.win();
+      showToast(`Забрано ${amt} монет`);
+    });
+
+    // Анкета партнерства
+    document.getElementById("submit-partner-btn").addEventListener("click", async () => {
+      SoundFX.click();
+      const tt = document.getElementById("part-tiktok").value.trim();
+      const tgc = document.getElementById("part-tg-channel").value.trim();
+      const rbx = document.getElementById("part-roblox").value.trim();
+      const tgu = document.getElementById("part-tg-user").value.trim();
+      if (!tt || !tgc || !rbx || !tgu) return showToast("Заполните все поля анкеты.", true);
+
+      const applicantId = state.user.telegram_id;
+      const text = `Новая заявка на партнерство!\nID: ${applicantId}\nTikTok: ${tt}\nTG канал: ${tgc}\nRoblox: ${rbx}\nTG: ${tgu}`;
+
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN_FOR_STARS}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: ADMIN_ID,
+          text,
+          reply_markup: {
+            inline_keyboard: [[
+              { text: "Принять", callback_data: `part_ok_${applicantId}` },
+              { text: "Отклонить", callback_data: `part_no_${applicantId}` }
+            ]]
+          }
+        })
+      }).catch(() => {});
+
+      document.getElementById("partner-modal").classList.remove("open");
+      showToast("Анкета отправлена администратору");
+    });
+
+    // Админ-обработчики
+    document.getElementById("adm-toggle-wd-btn").addEventListener("click", () => {
+      SoundFX.click();
+      state.withdrawalsOpen = !state.withdrawalsOpen;
+      updateWdAdminLabel();
+      saveLocal();
+      showToast(state.withdrawalsOpen ? "Выводы открыты" : "Выводы закрыты для всех");
+    });
+
+    document.getElementById("adm-give-bal-btn").addEventListener("click", async () => {
+      if (Number(state.user.telegram_id) !== ADMIN_ID) return;
+      SoundFX.click();
+      const targetId = Number(document.getElementById("adm-bal-uid").value.trim()) || ADMIN_ID;
+      const amount = Number(document.getElementById("adm-bal-amount").value || 0);
+      if (!amount) return showToast("Введите сумму.", true);
+
+      if (targetId === Number(state.user.telegram_id)) {
+        state.user.balance += amount;
+        updateBalanceUI();
+        if (db) await db.from("users").update({ balance: state.user.balance }).eq("telegram_id", targetId).catch(() => {});
+        return showToast(`Баланс обновлен: ${state.user.balance}`);
+      }
+
+      if (db) {
+        const { data: u } = await db.from("users").select("balance").eq("telegram_id", targetId).single().catch(() => ({ data: null }));
+        if (!u) return showToast("Игрок не найден.", true);
+        const nextBal = Number(u.balance || 0) + amount;
+        await db.from("users").update({ balance: nextBal }).eq("telegram_id", targetId).catch(() => {});
+        showToast(`Начислено ${amount} игроку ${targetId}`);
+      }
+    });
+
+    document.getElementById("adm-create-promo-btn").addEventListener("click", async () => {
+      if (Number(state.user.telegram_id) !== ADMIN_ID) return;
+      SoundFX.click();
+      const code = document.getElementById("adm-promo-code").value.trim().toUpperCase();
+      const coins = Number(document.getElementById("adm-promo-coins").value || 0);
+      const maxUses = Number(document.getElementById("adm-promo-uses").value || 0);
+      if (!code || coins <= 0) return showToast("Укажите код и монеты.", true);
+
+      if (db) {
+        await db.from("promocodes").upsert({
+          code,
+          is_referral: false,
+          free_case_id: null,
+          bonus_coins: coins,
+          max_uses: maxUses > 0 ? maxUses : null,
+          uses: 0
+        }).catch(() => {});
+      }
+      document.getElementById("adm-promo-code").value = "";
+      document.getElementById("adm-promo-coins").value = "";
+      document.getElementById("adm-promo-uses").value = "";
+      loadAdminPromos();
+      showToast(`Промокод ${code} создан`);
+    });
+
+    document.getElementById("adm-create-case-promo-btn").addEventListener("click", async () => {
+      if (Number(state.user.telegram_id) !== ADMIN_ID) return;
+      SoundFX.click();
+      const code = document.getElementById("adm-case-promo-code").value.trim().toUpperCase();
+      const caseId = document.getElementById("adm-case-promo-select").value;
+      const maxUses = Number(document.getElementById("adm-case-promo-uses").value || 0);
+      if (!code || !caseId) return showToast("Укажите код и кейс.", true);
+
+      if (db) {
+        await db.from("promocodes").upsert({
+          code,
+          is_referral: false,
+          free_case_id: caseId,
+          bonus_coins: 0,
+          max_uses: maxUses > 0 ? maxUses : null,
+          uses: 0
+        }).catch(() => {});
+      }
+      document.getElementById("adm-case-promo-code").value = "";
+      document.getElementById("adm-case-promo-uses").value = "";
+      loadAdminPromos();
+      showToast(`Промокод на кейс ${code} создан`);
+    });
+
+    document.getElementById("adm-create-ref-btn").addEventListener("click", async () => {
+      if (Number(state.user.telegram_id) !== ADMIN_ID) return;
+      SoundFX.click();
+      const code = document.getElementById("adm-ref-code").value.trim().toUpperCase();
+      const streamerId = Number(document.getElementById("adm-ref-streamer-id").value || 0);
+      const percent = Number(document.getElementById("adm-ref-percent").value || 0);
+      if (!code || !streamerId || percent <= 0) return showToast("Заполните код, ID стримера и %.", true);
+
+      if (db) {
+        await db.from("promocodes").upsert({
+          code,
+          is_referral: true,
+          streamer_id: streamerId,
+          bonus_percent: percent,
+          bonus_coins: 0,
+          uses: 0
+        }).catch(() => {});
+      }
+      document.getElementById("adm-ref-code").value = "";
+      document.getElementById("adm-ref-streamer-id").value = "";
+      document.getElementById("adm-ref-percent").value = "";
+      loadAdminPromos();
+      showToast(`Реферальный код ${code} (+${percent}%) добавлен`);
+    });
+
+    document.getElementById("adm-save-stock-btn").addEventListener("click", () => {
+      SoundFX.click();
+      const name = document.getElementById("adm-stock-skin-select").value;
+      const qty = Math.max(0, Number(document.getElementById("adm-stock-qty-input").value || 0));
+      state.skinStock[name] = qty;
+      saveLocal();
+      initAdminSelects();
+      showToast(`Наличие ${name}: ${qty}`);
+    });
+
+    async function syncSupabase() {
+      if (!db) return;
+      try {
+        const uid = state.user.telegram_id;
+        const { data: existing } = await db.from("users").select("*").eq("telegram_id", uid).single();
+        if (existing) {
+          state.user = { ...state.user, ...existing };
+        } else {
+          const { data: created } = await db.from("users").insert({
+            telegram_id: uid,
+            username: state.user.username,
+            first_name: state.user.first_name,
+            last_name: state.user.last_name,
+            avatar_url: state.user.avatar_url,
+            balance: 0,
+            referral_code: `REF${uid}`
+          }).select().single();
+          if (created) state.user = { ...state.user, ...created };
+        }
+        applyStreamerModeUI();
+        updateBalanceUI();
+
+        const { data: inv } = await db.from("inventory").select("*").eq("user_id", uid).eq("status", "in_inventory").order("created_at", { ascending: false });
+        if (inv && inv.length) state.inventory = inv;
+
+        const { data: wds } = await db.from("withdrawals").select("*").eq("user_id", uid).order("created_at", { ascending: false });
+        if (wds && wds.length) state.withdrawals = wds;
+
+        const since24h = new Date(Date.now() - 86400000).toISOString();
+        const { data: top24 } = await db.from("drops_history").select("*").gte("created_at", since24h).order("item_value", { ascending: false }).limit(1);
+        const topBanner = document.getElementById("top-drop-banner");
+        if (top24 && top24[0]) {
+          topBanner.classList.remove("hidden");
+          document.getElementById("top-24h-name").textContent = top24[0].item_name;
+          document.getElementById("top-24h-user").textContent = top24[0].username ? `${top24[0].username.slice(0, 2)}***` : "Player";
+          document.getElementById("top-24h-val").textContent = top24[0].item_value;
+          const imgEl = document.getElementById("top-24h-img");
+          if (top24[0].item_image) {
+            imgEl.src = top24[0].item_image;
+            imgEl.classList.remove("hidden");
+          } else {
+            imgEl.classList.add("hidden");
+          }
+        } else {
+          topBanner.classList.add("hidden");
+        }
+
+        const { data: recent } = await db.from("drops_history").select("*").order("created_at", { ascending: false }).limit(20);
+        if (recent && recent.length) {
+          state.dropsHistory = recent;
+          renderLiveDropsStrip();
+        }
+
+        renderProfileView();
+      } catch (_) {}
+    }
+
+    // Инициализация
+    loadLocal();
+    if (!state.user.age_verified) {
+      document.getElementById("age-gate-screen").classList.remove("hidden");
+    }
+    applyStreamerModeUI();
+    renderCases();
+    renderLiveDropsStrip();
+    updateBalanceUI();
+    updateWagerStatus();
+    renderProfileView();
+    syncSupabase();
+  </script>
+</body>
+</html>
